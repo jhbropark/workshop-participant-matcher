@@ -433,6 +433,8 @@
       rematch.setAttribute('aria-label',IS_ORDER_DOMAIN?'발표 순서 다시 뽑기':IS_GROUP_DISCUSSION?'다시 조 편성':'다시 매칭');
       if(IS_ORDER_DOMAIN || IS_SEMINA_DOMAIN){
         topicPanel.hidden=true;
+      }
+      if(IS_ORDER_DOMAIN){
         document.querySelector('.count')?.setAttribute('aria-label','참여자 수와 발표 순서 추첨 횟수');
         resetMatchCount?.setAttribute('aria-label','발표 순서 추첨 횟수 초기화');
         teamLayer?.setAttribute('aria-label','발표 순서 결과');
