@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semina 참석 등록</title>
+<style>
+:root{color-scheme:light;--ink:#17233b;--muted:#68738a;--line:#dbe1ea;--accent:#2e4372;--paper:#f7f8fb;}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#f7f8fb,#eef2f8);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);display:grid;place-items:center;padding:24px}.card{width:min(100%,520px);background:#fff;border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 18px 50px #26365318}h1{margin:0 0 10px;font-size:clamp(26px,6vw,38px);letter-spacing:-.04em}p{color:var(--muted);line-height:1.6;margin:0 0 24px}.brand{font-size:12px;letter-spacing:.18em;font-weight:700;color:var(--accent);margin-bottom:14px}.field{margin:18px 0}label{display:block;font-weight:700;margin-bottom:8px}input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;color:var(--ink);background:#fff}input:focus,select:focus{outline:3px solid #2e437222;border-color:var(--accent)}button{width:100%;height:54px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px}button:disabled{opacity:.55;cursor:wait}.note{font-size:12px;color:var(--muted);margin-top:16px}.status{margin-top:18px;padding:14px;border-radius:12px;background:var(--paper);color:var(--muted);display:none}.status.show{display:block}.status.ok{color:#176b45;background:#edf9f2}.status.error{color:#a33b35;background:#fff1f0}.back{display:inline-block;margin-top:22px;color:var(--accent);font-size:13px;text-decoration:none}
+</style>
+</head>
+<body>
+<main class="card">
+  <div class="brand">SEMINA · SBS A&T NETWORKING</div>
+  <h1>참석 등록</h1>
+  <p>기수와 이름, 이메일을 입력하면 세미나 매칭 화면의 참여자로 자동 등록됩니다.</p>
+  <form id="registrationForm">
+    <div class="field"><label for="cohort">기수</label><select id="cohort" name="cohort" required><option value="">선택해 주세요</option><option>1기</option><option>2기</option><option>3기</option><option>4기</option><option>5기</option></select></div>
+    <div class="field"><label for="name">이름</label><input id="name" name="name" autocomplete="name" required></div>
+    <div class="field"><label for="email">이메일</label><input id="email" name="email" type="email" autocomplete="email" required></div>
+    <button id="submitButton" type="submit">참석 등록하기</button>
+  </form>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div class="note">입력한 정보는 Semina 참여자 등록과 행사 운영을 위해 사용됩니다.</div>
+  <a class="back" href="/">Semina 매칭 화면으로 돌아가기</a>
+</main>
+<script>
+const form=document.getElementById('registrationForm');
+const button=document.getElementById('submitButton');
+const statusBox=document.getElementById('status');
+function showStatus(message,type){statusBox.textContent=message;statusBox.className='status show '+(type||'');}
+form.addEventListener('submit',async(event)=>{
+  event.preventDefault();
+  const formData=new FormData(form);
+  const payload={action:'register_participant',source:'semina.varis.kr',projectKey:'semina-1on1',participant:{name:String(formData.get('name')||'').trim(),cohort:String(formData.get('cohort')||'').trim(),email:String(formData.get('email')||'').trim().toLowerCase()}};
+  button.disabled=true; button.textContent='등록 중…'; showStatus('참여자 등록을 확인하고 있습니다.','');
+  try{
+    const response=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await response.json().catch(()=>null);
+    if(!response.ok||!data?.ok) throw new Error(data?.error||'register_failed');
+    showStatus(payload.participant.name+'님, 참석 등록이 완료되었습니다. 이제 Semina 참여자로 등록되었습니다.','ok');
+    form.reset();
+  }catch(error){
+    showStatus('등록에 실패했습니다. 잠시 후 다시 시도해 주세요.','error');
+  }finally{button.disabled=false;button.textContent='참석 등록하기';}
+});
+</script>
+</body>
+</html>
