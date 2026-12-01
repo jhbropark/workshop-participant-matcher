@@ -3,6 +3,7 @@ const PROJECTS = {
   'talkwith.varis.kr': 'talk-group',
   'team.varis.kr': 'team-group',
   'dice.varis.kr': 'dice-1on1',
+  'semina.varis.kr': 'semina-1on1',
 };
 
 const endpoint = () => process.env.VARIS_SYNC_ENDPOINT;
