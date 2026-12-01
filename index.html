@@ -419,18 +419,19 @@
 
       const IS_TEAM_DOMAIN = location.hostname === 'team.varis.kr';
       const IS_DICE_DOMAIN = location.hostname === 'dice.varis.kr';
+      const IS_SEMINA_DOMAIN = location.hostname === 'semina.varis.kr';
       const IS_ORDER_DOMAIN = IS_DICE_DOMAIN;
-      const IS_TALK_DOMAIN = ['talk.varis.kr','talkwith.varis.kr','team.varis.kr','dice.varis.kr'].includes(location.hostname);
+      const IS_TALK_DOMAIN = ['talk.varis.kr','talkwith.varis.kr','team.varis.kr','dice.varis.kr','semina.varis.kr'].includes(location.hostname);
       const IS_GROUP_DISCUSSION = ['talkwith.varis.kr','team.varis.kr'].includes(location.hostname);
-      const PROJECT_KEY = IS_DICE_DOMAIN ? 'dice-1on1' : IS_GROUP_DISCUSSION ? (IS_TEAM_DOMAIN ? 'team-group' : 'talk-group') : 'talk-1on1';
-      const INTERVIEW_TOPICS = IS_ORDER_DOMAIN ? [] : IS_TEAM_DOMAIN ? TEAM_DISCUSSION_TOPICS : IS_GROUP_DISCUSSION ? TALKWITH_DISCUSSION_TOPICS : IS_TALK_DOMAIN ? TALK_INTERVIEW_TOPICS : ONE_ON_ONE_TOPICS;
+      const PROJECT_KEY = IS_SEMINA_DOMAIN ? 'semina-1on1' : IS_DICE_DOMAIN ? 'dice-1on1' : IS_GROUP_DISCUSSION ? (IS_TEAM_DOMAIN ? 'team-group' : 'talk-group') : 'talk-1on1';
+      const INTERVIEW_TOPICS = IS_ORDER_DOMAIN || IS_SEMINA_DOMAIN ? [] : IS_TEAM_DOMAIN ? TEAM_DISCUSSION_TOPICS : IS_GROUP_DISCUSSION ? TALKWITH_DISCUSSION_TOPICS : IS_TALK_DOMAIN ? TALK_INTERVIEW_TOPICS : ONE_ON_ONE_TOPICS;
       app.classList.toggle('group-mode',IS_GROUP_DISCUSSION);
-      document.title=IS_ORDER_DOMAIN?'Workshop Presentation Order':IS_GROUP_DISCUSSION?'Workshop Group Discussion Matcher':'Workshop 1:1 Matcher';
+      document.title=IS_ORDER_DOMAIN?'Workshop Presentation Order':IS_GROUP_DISCUSSION?'Workshop Group Discussion Matcher':IS_SEMINA_DOMAIN?'Semina 1:1 Matcher':'Workshop 1:1 Matcher';
       stage.setAttribute('aria-label',IS_ORDER_DOMAIN?'발표 순서 공간':IS_GROUP_DISCUSSION?'참여자 조별 토론 공간':'참여자 매칭 공간');
       onButton.textContent=IS_ORDER_DOMAIN?'발표 순서 뽑기':IS_GROUP_DISCUSSION?'조 편성':'매칭';
       rematch.textContent=IS_ORDER_DOMAIN?'다시 뽑기':IS_GROUP_DISCUSSION?'다시 조 편성':'다시';
       rematch.setAttribute('aria-label',IS_ORDER_DOMAIN?'발표 순서 다시 뽑기':IS_GROUP_DISCUSSION?'다시 조 편성':'다시 매칭');
-      if(IS_ORDER_DOMAIN){
+      if(IS_ORDER_DOMAIN || IS_SEMINA_DOMAIN){
         topicPanel.hidden=true;
         document.querySelector('.count')?.setAttribute('aria-label','참여자 수와 발표 순서 추첨 횟수');
         resetMatchCount?.setAttribute('aria-label','발표 순서 추첨 횟수 초기화');
@@ -966,7 +967,7 @@
 
       function matchParticipantsInPairs(){
         if(participants.length<2) return;
-        showInterviewTopic(nextInterviewTopic());
+        if(!IS_SEMINA_DOMAIN) showInterviewTopic(nextInterviewTopic());
         const shuffledAll=shuffle(participants);
         const hasWaiting=participants.length%2===1;
         const waitingNode=hasWaiting?shuffledAll[shuffledAll.length-1]:null;
@@ -979,7 +980,7 @@
         teams.forEach((pair,i)=>{
           const a=pair[0], b=pair[1]; const center=centers[i]; const gap=Math.min(34,center.cellW*.08);
           a.el.classList.add('matched-a'); b.el.classList.add('matched-b');
-          setInterviewRole(a,'interviewer'); setInterviewRole(b,'interviewee');
+          if(!IS_SEMINA_DOMAIN){ setInterviewRole(a,'interviewer'); setInterviewRole(b,'interviewee'); }
           const totalW=a.size.width+b.size.width+gap; const left=center.x-totalW/2;
           const yA=center.y-a.size.height/2+random(-3,3); const yB=center.y-b.size.height/2+random(-3,3);
           const stageWidth=bounds().width;
