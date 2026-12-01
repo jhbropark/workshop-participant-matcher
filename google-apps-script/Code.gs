@@ -197,6 +197,14 @@ function registerParticipant_(ss, source, projectKey, raw) {
   return { participant, participants };
 }
 
+function stripLegacySeminaSample_(source, participants) {
+  if (source !== 'semina.varis.kr' || !Array.isArray(participants)) return participants;
+  const legacyNames = ['철수','영희','James','Emma','佐藤','田中','Wáng','Liú'];
+  const names = participants.map(item => typeof item === 'string' ? item.trim() : String(item && item.name || '').trim()).filter(Boolean);
+  const isSample = names.length === legacyNames.length && legacyNames.every(name => names.indexOf(name) !== -1) && participants.every(item => typeof item === 'string' || (!String(item.cohort || '').trim() && !String(item.email || '').trim()));
+  return isSample ? [] : participants;
+}
+
 function readLatestParticipants_(ss, source, projectKey) {
   const participantsSheet = ss.getSheetByName(SHEETS.participants);
   if (participantsSheet && participantsSheet.getLastRow() > 1) {
@@ -212,7 +220,7 @@ function readLatestParticipants_(ss, source, projectKey) {
       if (rowSource !== source || rowProject !== projectKey || jsonIndex < 0) continue;
       try {
         const parsed = JSON.parse(String(row[jsonIndex] || '[]'));
-        if (Array.isArray(parsed)) return parsed.map(item => {
+        if (Array.isArray(parsed)) return stripLegacySeminaSample_(source, parsed.map(item => {
           if (typeof item === 'string') return item.trim();
           if (item && typeof item === 'object' && String(item.name || '').trim()) return {
             id: String(item.id || ''),
@@ -221,7 +229,7 @@ function readLatestParticipants_(ss, source, projectKey) {
             email: String(item.email || '').trim().toLowerCase(),
           };
           return null;
-        }).filter(Boolean).slice(0, 40);
+        }).filter(Boolean).slice(0, 40));
       } catch (error) {}
     }
   }
