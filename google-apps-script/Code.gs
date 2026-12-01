@@ -200,9 +200,12 @@ function registerParticipant_(ss, source, projectKey, raw) {
 function stripLegacySeminaSample_(source, participants) {
   if (source !== 'semina.varis.kr' || !Array.isArray(participants)) return participants;
   const legacyNames = ['철수','영희','James','Emma','佐藤','田中','Wáng','Liú'];
-  const names = participants.map(item => typeof item === 'string' ? item.trim() : String(item && item.name || '').trim()).filter(Boolean);
-  const isSample = names.length === legacyNames.length && legacyNames.every(name => names.indexOf(name) !== -1) && participants.every(item => typeof item === 'string' || (!String(item.cohort || '').trim() && !String(item.email || '').trim()));
-  return isSample ? [] : participants;
+  return participants.filter(item => {
+    if (typeof item === 'string') return legacyNames.indexOf(item.trim()) === -1;
+    const name = String(item && item.name || '').trim();
+    const hasMetadata = Boolean(String(item && item.cohort || '').trim() || String(item && item.email || '').trim());
+    return !(legacyNames.indexOf(name) !== -1 && !hasMetadata);
+  });
 }
 
 function readLatestParticipants_(ss, source, projectKey) {
