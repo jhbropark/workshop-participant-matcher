@@ -53,8 +53,15 @@ function doPost(e) {
       return json_({ ok: false, error: 'unauthorized' });
     }
 
+
+    const action = String(payload.action || 'sync');
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const recordedAt = payload.recordedAt || new Date().toISOString();
+    if (action === 'register_participant') {
+      const result = registerParticipant_(ss, source, projectKey, payload.participant || {});
+      return json_({ ok: true, action, projectKey, participant: result.participant, participants: result.participants });
+    }
+
     const sessionId = String(payload.sessionId || 'unknown');
     const event = String(payload.event || 'sync');
     const reason = String(payload.reason || '');
@@ -160,6 +167,36 @@ function readPairHistory_(ss, source, projectKey) {
   return Object.keys(seen);
 }
 
+function registerParticipant_(ss, source, projectKey, raw) {
+  const name = String(raw && raw.name || '').trim().replace(/\s+/g, ' ');
+  const cohort = String(raw && raw.cohort || '').trim();
+  const email = String(raw && raw.email || '').trim().toLowerCase();
+  if (!name || !/^([1-5])기$/.test(cohort) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('invalid_participant');
+  }
+
+  const current = readLatestParticipants_(ss, source, projectKey).map(item => {
+    if (typeof item === 'string') return { id: '', name: item.trim(), cohort: '', email: '' };
+    return { id: String(item.id || ''), name: String(item.name || '').trim(), cohort: String(item.cohort || '').trim(), email: String(item.email || '').trim().toLowerCase() };
+  }).filter(item => item.name);
+  const existingIndex = current.findIndex(item => item.email && item.email === email);
+  const participant = {
+    id: existingIndex >= 0 && current[existingIndex].id ? current[existingIndex].id : `participant-${Utilities.getUuid()}`,
+    name, cohort, email,
+  };
+  if (existingIndex >= 0) current[existingIndex] = participant;
+  else {
+    if (current.length >= 40) throw new Error('participant_limit_reached');
+    current.push(participant);
+  }
+  const participants = current.slice(0, 40);
+  const recordedAt = new Date().toISOString();
+  append_(ss, SHEETS.participants,
+    ['recordedAt','projectKey','source','sessionId','event','participantsJson','participantsText'],
+    [[recordedAt, projectKey, source, `registration-${Date.now()}`, existingIndex >= 0 ? 'registration_updated' : 'registration_created', JSON.stringify(participants), participantNames_(participants).join(' | ') ]]);
+  return { participant, participants };
+}
+
 function readLatestParticipants_(ss, source, projectKey) {
   const participantsSheet = ss.getSheetByName(SHEETS.participants);
   if (participantsSheet && participantsSheet.getLastRow() > 1) {
@@ -177,7 +214,12 @@ function readLatestParticipants_(ss, source, projectKey) {
         const parsed = JSON.parse(String(row[jsonIndex] || '[]'));
         if (Array.isArray(parsed)) return parsed.map(item => {
           if (typeof item === 'string') return item.trim();
-          if (item && typeof item === 'object' && String(item.name || '').trim()) return { id: String(item.id || ''), name: String(item.name).trim() };
+          if (item && typeof item === 'object' && String(item.name || '').trim()) return {
+            id: String(item.id || ''),
+            name: String(item.name).trim(),
+            cohort: String(item.cohort || '').trim(),
+            email: String(item.email || '').trim().toLowerCase(),
+          };
           return null;
         }).filter(Boolean).slice(0, 40);
       } catch (error) {}
