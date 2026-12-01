@@ -476,7 +476,9 @@
           let id = String(source.id || '').trim();
           if(!id || usedIds.has(id)) id = makeParticipantId();
           usedIds.add(id);
-          return {id,name};
+          const cohort = String(source.cohort || '').trim();
+          const email = String(source.email || '').trim().toLowerCase();
+          return {id,name,...(cohort?{cohort}:{}),...(email?{email}:{})};
         }).filter(Boolean).slice(0,40);
       };
       const migrateStorage = () => {
@@ -584,7 +586,7 @@
       let syncQueue=Promise.resolve();
       function syncToSheets(event, reason='', archiveSnapshots=[]){
         if(!SYNC_ENDPOINT) return Promise.resolve();
-        const payload={source:location.hostname,projectKey:PROJECT_KEY,recordedAt:new Date().toISOString(),sessionId,event,reason,participants:participants.map(node=>({id:node.participantId,name:node.name})),activeHistory:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],archiveSnapshots,matchPresses,usedInterviewTopics,facilitatorCounts};
+        const payload={source:location.hostname,projectKey:PROJECT_KEY,recordedAt:new Date().toISOString(),sessionId,event,reason,participants:participants.map(node=>({id:node.participantId,name:node.name,...(node.cohort?{cohort:node.cohort}:{}),...(node.email?{email:node.email}:{})})),activeHistory:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],archiveSnapshots,matchPresses,usedInterviewTopics,facilitatorCounts};
         setSyncStatus('저장 중');
         const send=async()=>{
           try {
@@ -674,7 +676,7 @@
         topicPanel.hidden=true;
       }
 
-      function createParticipant(name, shapeName, index, participantId){
+      function createParticipant(name, shapeName, index, participantId, metadata={}){
         const el=document.createElement('div');
         el.className=`person shape-${shapeName}`;
         el.innerHTML=`<span class="person-name">${escapeHtml(name)}</span>`;
@@ -684,7 +686,7 @@
         roleLabel.hidden=true;
         floatingLayer.appendChild(roleLabel);
         const {width,height}=bounds();
-        const node={ id:`${Date.now()}-${index}-${Math.random()}`, participantId, name, el, roleLabel, shape:shapeName, x:random(40,Math.max(60,width-150)), y:random(30,Math.max(50,height-110)), vx:random(-46,46)||26, vy:random(-38,38)||-22, targetX:null,targetY:null, rotation:random(-6,6), targetRotation:0, phase:random(0,Math.PI*2), size:{width:100,height:64} };
+        const node={ id:`${Date.now()}-${index}-${Math.random()}`, participantId, name, cohort:String(metadata.cohort||''), email:String(metadata.email||'').trim().toLowerCase(), el, roleLabel, shape:shapeName, x:random(40,Math.max(60,width-150)), y:random(30,Math.max(50,height-110)), vx:random(-46,46)||26, vy:random(-38,38)||-22, targetX:null,targetY:null, rotation:random(-6,6), targetRotation:0, phase:random(0,Math.PI*2), size:{width:100,height:64} };
         el.style.setProperty('--rotation',`${node.rotation}deg`);
         requestAnimationFrame(()=>{ const r=el.getBoundingClientRect(); node.size.width=r.width; node.size.height=r.height; constrainAndBounce(node, true); renderNode(node); });
         return node;
@@ -869,7 +871,7 @@
         floatingLayer.innerHTML=''; teamLayer.innerHTML=''; participants=[]; mode='float'; updateModeUI();
         const clean=normalizeParticipantRoster(names);
         const shapeAssign=assignShapes(clean);
-        clean.forEach((person,idx)=>participants.push(createParticipant(person.name, shapeAssign[idx], idx, person.id)));
+        clean.forEach((person,idx)=>participants.push(createParticipant(person.name, shapeAssign[idx], idx, person.id, person)));
         participantCount.textContent=clean.length;
         namesInput.value=clean.map(person=>person.name).join('\n');
         writeJson(STORAGE_KEYS.participants,clean);
