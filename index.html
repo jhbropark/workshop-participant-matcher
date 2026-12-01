@@ -1296,11 +1296,18 @@
       if(rematch) rematch.disabled=!IS_ORDER_DOMAIN;
       setSyncStatus('이력 확인 중');
       const storedParticipants=readJson(STORAGE_KEYS.participants,[]);
-      const storedParticipantNames=Array.isArray(storedParticipants) ? storedParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean) : [];
+      const legacySeminaNames=new Set(['철수','영희','James','Emma','佐藤','田中','Wáng','Liú']);
+      const cleanedStoredParticipants=IS_SEMINA_DOMAIN && Array.isArray(storedParticipants) ? storedParticipants.filter(item=>{
+        if(typeof item==='string') return !legacySeminaNames.has(item.trim());
+        const itemName=String(item?.name||'').trim();
+        const hasMetadata=Boolean(String(item?.cohort||'').trim() || String(item?.email||'').trim());
+        return !(legacySeminaNames.has(itemName) && !hasMetadata);
+      }) : storedParticipants;
+      if(IS_SEMINA_DOMAIN && Array.isArray(storedParticipants) && cleanedStoredParticipants.length !== storedParticipants.length) writeJson(STORAGE_KEYS.participants,cleanedStoredParticipants);
+      const storedParticipantNames=Array.isArray(cleanedStoredParticipants) ? cleanedStoredParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean) : [];
       const legacyDiceSample=IS_ORDER_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
-      const legacySeminaSample=IS_SEMINA_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
-      localParticipantsWerePresent=Array.isArray(storedParticipants) && storedParticipants.length > 0 && !legacyDiceSample && !legacySeminaSample;
-      setNames(localParticipantsWerePresent ? storedParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES));
+      localParticipantsWerePresent=Array.isArray(cleanedStoredParticipants) && cleanedStoredParticipants.length > 0 && !legacyDiceSample;
+      setNames(localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES));
       participantsInitialized=true;
       updateHistoryUI();
       loadRemoteHistory();
