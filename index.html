@@ -613,7 +613,10 @@
           if(!response.ok) throw new Error('history_http_' + response.status);
           const data = await response.json();
           if(!data.ok || !Array.isArray(data.pairs)) throw new Error('history_invalid');
-          if(Array.isArray(data.participants) && data.participants.length && !localParticipantsWerePresent) setNames(data.participants);
+          const remoteParticipants=Array.isArray(data.participants) ? data.participants : [];
+          const remoteNames=remoteParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean);
+          const legacyRemoteSeminaSample=IS_SEMINA_DOMAIN && remoteNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>remoteNames.includes(name));
+          if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent) setNames(remoteParticipants);
           if(IS_ORDER_DOMAIN){
             data.pairs.filter(pair=>typeof pair==='string' && pair.startsWith('order::')).forEach(order=>{ if(!presentationOrders.includes(order)) presentationOrders.push(order); });
             presentationOrders=presentationOrders.slice(-200);
@@ -1295,8 +1298,9 @@
       const storedParticipants=readJson(STORAGE_KEYS.participants,[]);
       const storedParticipantNames=Array.isArray(storedParticipants) ? storedParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean) : [];
       const legacyDiceSample=IS_ORDER_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
-      localParticipantsWerePresent=Array.isArray(storedParticipants) && storedParticipants.length > 0 && !legacyDiceSample;
-      setNames(localParticipantsWerePresent ? storedParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : DEFAULT_NAMES));
+      const legacySeminaSample=IS_SEMINA_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
+      localParticipantsWerePresent=Array.isArray(storedParticipants) && storedParticipants.length > 0 && !legacyDiceSample && !legacySeminaSample;
+      setNames(localParticipantsWerePresent ? storedParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES));
       participantsInitialized=true;
       updateHistoryUI();
       loadRemoteHistory();
