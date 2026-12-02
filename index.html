@@ -628,7 +628,14 @@
             historyReady=true;
             setSyncStatus('순서 기록 ' + presentationOrders.length + '개 · 멤버 ' + participants.length + '명');
           } else {
-            data.pairs.filter(pair=>typeof pair==='string' && pair).map(migrateRemotePairKey).filter(Boolean).forEach(pair=>matchHistory.add(pair));
+            const remoteRosterIds=new Set(remoteParticipants.map(item=>typeof item==='string'?'':String(item?.id||'')).filter(Boolean));
+            const usesCurrentSeminaRoster=pair=>{
+              if(!IS_SEMINA_DOMAIN) return true;
+              const ids=String(pair||'').split(' | ').map(part=>part.split('::')[0]).filter(Boolean);
+              return ids.length===2 && ids.every(id=>remoteRosterIds.has(id));
+            };
+            if(IS_SEMINA_DOMAIN) matchHistory=new Set([...matchHistory].filter(usesCurrentSeminaRoster));
+            data.pairs.filter(pair=>typeof pair==='string' && pair && usesCurrentSeminaRoster(pair)).map(migrateRemotePairKey).filter(Boolean).forEach(pair=>matchHistory.add(pair));
             if(data.facilitatorCounts && typeof data.facilitatorCounts==='object' && Object.keys(facilitatorCounts).length===0){
               facilitatorCounts=Object.fromEntries(Object.entries(data.facilitatorCounts).filter(([id,count])=>Number.isFinite(Number(count)) && Number(count)>=0).map(([id,count])=>[id,Number(count)]));
               writeJson(STORAGE_KEYS.facilitatorCounts,facilitatorCounts);
