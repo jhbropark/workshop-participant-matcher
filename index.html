@@ -2,6 +2,7 @@
 <!-- semina.varis.kr uses an isolated semina-1on1 project without the legacy interview flow. -->
 <html lang="ko">
 <head>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Workshop Matcher</title>
@@ -118,6 +119,17 @@
     .empty-message{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);font-size:12px;text-align:center;line-height:1.8;}
     .match-notice{position:absolute;left:50%;bottom:14px;z-index:35;max-width:min(680px,calc(100vw - 40px));transform:translateX(-50%);padding:7px 11px;border:1px solid var(--rule);background:rgba(255,255,255,.9);color:var(--muted);font-size:11px;line-height:1.45;text-align:center;backdrop-filter:blur(8px);}
     .match-notice[hidden]{display:none;}
+    body.semina-page .guide-line{border:0;}
+    body.semina-page .guide-line::before,body.semina-page .guide-line::after{display:none;}
+    body.semina-page .person{border:0;}
+    body.semina-page .team-card::before{border:0;}
+    body.semina-page footer{border-top:0;}
+    body.semina-page .state-button,body.semina-page .count-reset,body.semina-page .text-button{border:0;border-bottom:0;}
+    body.semina-page .drawer{border-left:0;}
+    body.semina-page .drawer-head{border-bottom:0;}
+    body.semina-page #namesInput{border-bottom:0;}
+    body.semina-page .apply-button,body.semina-page .icon-button{border:0;}
+    body.semina-page .match-notice{border:0;}
     .survey-qr{position:absolute;left:50%;top:24px;z-index:36;display:none;transform:translateX(-50%);padding:0;background:transparent;border:0;box-shadow:none;perspective:900px;}
     .app.is-matched .survey-qr{display:block;}
     .survey-qr img{display:block;width:348px;height:348px;transform:translateZ(18px) rotateX(2deg) rotateY(-3deg) rotateZ(-.4deg);filter:drop-shadow(18px 22px 18px rgba(24,35,59,.2));}
@@ -434,6 +446,7 @@
       const PROJECT_KEY = IS_SEMINA_DOMAIN ? 'semina-1on1' : IS_DICE_DOMAIN ? 'dice-1on1' : IS_GROUP_DISCUSSION ? (IS_TEAM_DOMAIN ? 'team-group' : 'talk-group') : 'talk-1on1';
       const INTERVIEW_TOPICS = IS_ORDER_DOMAIN || IS_SEMINA_DOMAIN ? [] : IS_TEAM_DOMAIN ? TEAM_DISCUSSION_TOPICS : IS_GROUP_DISCUSSION ? TALKWITH_DISCUSSION_TOPICS : IS_TALK_DOMAIN ? TALK_INTERVIEW_TOPICS : ONE_ON_ONE_TOPICS;
       app.classList.toggle('group-mode',IS_GROUP_DISCUSSION);
+      document.body.classList.toggle('semina-page',IS_SEMINA_DOMAIN);
       document.title=IS_ORDER_DOMAIN?'Workshop Presentation Order':IS_GROUP_DISCUSSION?'Workshop Group Discussion Matcher':IS_SEMINA_DOMAIN?'Semina 1:1 Matcher':'Workshop 1:1 Matcher';
       stage.setAttribute('aria-label',IS_ORDER_DOMAIN?'발표 순서 공간':IS_GROUP_DISCUSSION?'참여자 조별 토론 공간':'참여자 매칭 공간');
       onButton.textContent=IS_ORDER_DOMAIN?'발표 순서 뽑기':IS_GROUP_DISCUSSION?'조 편성':'매칭';
