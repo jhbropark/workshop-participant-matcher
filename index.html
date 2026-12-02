@@ -189,7 +189,7 @@
       </div>
       <div class="switch-wrap" role="group" aria-label="매칭 상태">
         <button class="state-button active" id="offButton" aria-pressed="true">대기</button>
-        <button class="state-button" id="onButton" aria-pressed="false">조 편성</button>
+        <button class="state-button" id="onButton" aria-pressed="false" disabled>조 편성</button>
       </div>
       <div class="actions">
         <button class="text-button" id="rematch" hidden aria-label="다시 조 편성">다시 조 편성</button>
@@ -623,8 +623,11 @@
           const remoteParticipants=Array.isArray(data.participants) ? data.participants : [];
           const remoteNames=remoteParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean);
           const legacyRemoteSeminaSample=IS_SEMINA_DOMAIN && remoteNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>remoteNames.includes(name));
+          const remoteRosterSignature=remoteParticipants.map(item=>typeof item==='string'?item:String(item?.id||'')+'::'+String(item?.name||'')).sort().join('|');
+          const currentRosterSignature=participants.map(item=>String(item.participantId||'')+'::'+String(item.name||'')).sort().join('|');
+          const rosterChanged=remoteRosterSignature!==currentRosterSignature;
           if(IS_SEMINA_DOMAIN){
-            if(!legacyRemoteSeminaSample) setNames(remoteParticipants);
+            if(!legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants);
           }else if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent){
             setNames(remoteParticipants);
           }
