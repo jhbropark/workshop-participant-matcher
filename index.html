@@ -1150,7 +1150,7 @@
         const {teams}=findPairTeams(pairingPool);
 
         mode='matched'; teamLayer.innerHTML='';
-        participants.forEach(p=>{ clearInterviewRole(p); p.el.classList.remove('matched-a','matched-b','matched-c','matched-d','waiting'); p.targetX=null; p.targetY=null; }); participants.forEach(p=>{const rect=p.el.getBoundingClientRect();p.size.width=rect.width;p.size.height=rect.height;});
+        participants.forEach(p=>{ clearInterviewRole(p); p.el.classList.remove('matched-a','matched-b','matched-c','matched-d','waiting'); p.targetX=null; p.targetY=null; }); participants.forEach(p=>{p.size.width=p.el.offsetWidth;p.size.height=p.el.offsetHeight;});
         const centers=IS_SEMINA_DOMAIN ? getSeminaPairCenters(teams.length) : getTeamCenters(teams.length,!!waitingNode);
         teams.forEach((pair,i)=>{
           const a=pair[0], b=pair[1]; const center=centers[i];
@@ -1361,7 +1361,7 @@
         const {teams, score}=selected;
 
         mode='matched'; teamLayer.innerHTML='';
-        participants.forEach(p=>{ clearInterviewRole(p); p.el.classList.remove('matched-a','matched-b','matched-c','matched-d','waiting'); p.targetX=null; p.targetY=null; }); participants.forEach(p=>{const rect=p.el.getBoundingClientRect();p.size.width=rect.width;p.size.height=rect.height;});
+        participants.forEach(p=>{ clearInterviewRole(p); p.el.classList.remove('matched-a','matched-b','matched-c','matched-d','waiting'); p.targetX=null; p.targetY=null; }); participants.forEach(p=>{p.size.width=p.el.offsetWidth;p.size.height=p.el.offsetHeight;});
 
         const teamCount=teams.length;
         const centers=getTeamCenters(teamCount,!!waitingNode);
