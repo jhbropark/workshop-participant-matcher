@@ -924,7 +924,7 @@
                 if(!Number.isFinite(node.baseX) || !Number.isFinite(node.baseY)) return;
                 node.x+=node.vx*dt;
                 node.y+=node.vy*dt;
-                node.rotation=Math.sin(time*0.00055+node.phase)*3.2;constrainAndBounce(node);
+                ensureMotion(node);node.rotation=Math.sin(time*0.00055+node.phase)*3.2;constrainAndBounce(node);
               });
             }
           handleCollisions();handleCollisions();participants.forEach(node=>constrainAndBounce(node));} else if(!prefersReducedMotion){
