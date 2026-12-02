@@ -18,8 +18,17 @@
       --panel: rgba(255, 255, 255, 0.92);
       --outer: clamp(18px, 3vw, 42px);
     }
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-1Thin.woff2') format('woff2');font-weight:100;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-2ExtraLight.woff2') format('woff2');font-weight:200;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-3Light.woff2') format('woff2');font-weight:300;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-4Regular.woff2') format('woff2');font-weight:400;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-5Medium.woff2') format('woff2');font-weight:500;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-6SemiBold.woff2') format('woff2');font-weight:600;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-7Bold.woff2') format('woff2');font-weight:700;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-8ExtraBold.woff2') format('woff2');font-weight:800;font-display:swap;}
+    @font-face{font-family:'A2z';src:url('https://cdn.jsdelivr.net/gh/projectnoonnu/2601-6@1.0/에이투지체-9Black.woff2') format('woff2');font-weight:900;font-display:swap;}
     * { box-sizing: border-box; }
-    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--paper); color:var(--ink); font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",Arial,sans-serif; }
+    html, body { width:100%; height:100%; margin:0; overflow:hidden; background:var(--paper); color:var(--ink); font-family:"A2z","에이투지체","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",Arial,sans-serif; }
     button, textarea { font: inherit; }
     button:focus-visible, textarea:focus-visible { outline:2px solid var(--ink); outline-offset:3px; }
     .app { position:relative; width:100%; height:100%; min-height:520px; isolation:isolate; background: linear-gradient(90deg, transparent 0 49.94%, rgba(0,0,0,.025) 49.94% 50.06%, transparent 50.06%), var(--paper); }
@@ -46,8 +55,8 @@
       filter:url(#roughen); user-select:none;
     }
     .person-name{position:relative;z-index:2;font-size:clamp(12px,1.2vw,15px);font-weight:500;letter-spacing:-.025em;white-space:nowrap;}
-    body.semina-page .person{border:0;background:var(--shape-color,#f2efe8);color:var(--shape-text,var(--ink));box-shadow:0 14px 30px rgba(32,35,38,.10);}
-    body.semina-page .person-name{font-size:28px;font-weight:500;letter-spacing:-.05em;}
+    body.semina-page .person,body.semina-page .person.matched-a,body.semina-page .person.matched-b,body.semina-page .person.matched-c,body.semina-page .person.matched-d{border:0;background:transparent;color:var(--font-color,var(--ink));box-shadow:none;}
+    body.semina-page .person-name{font-size:28px;font-weight:500;letter-spacing:-.05em;color:var(--font-color,var(--ink));}
     .role-label{position:absolute;left:0;top:0;z-index:35;transform:translateX(-50%);padding:2px 5px;background:var(--paper);color:var(--ink);font-size:10px;line-height:1.2;letter-spacing:-.02em;text-align:center;white-space:nowrap;box-shadow:0 1px 0 rgba(32,35,38,.14);pointer-events:none;}
     .person.matched-a .role-label{color:var(--ink);background:var(--paper);}
     .shape-circle{border-radius:50%; aspect-ratio:1.24/1;}
@@ -736,8 +745,7 @@
         const el=document.createElement('div');
         el.className=`person shape-${shapeName}`;
         const attendeeColor=ATTENDEE_COLORS[Math.floor(Math.random()*ATTENDEE_COLORS.length)];
-        el.style.setProperty('--shape-color',attendeeColor.hex);
-        el.style.setProperty('--shape-text',attendeeColor.text);
+        el.style.setProperty('--font-color',attendeeColor.hex);
         el.innerHTML=`<span class="person-name">${escapeHtml(name)}</span>`;
         floatingLayer.appendChild(el);
         const roleLabel=document.createElement('span');
