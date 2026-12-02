@@ -919,7 +919,14 @@
         const dt=Math.min((time-lastTime)/1000,0.035); lastTime=time; const {width,height}=bounds();
         if(mode==='float'){
           if(IS_SEMINA_DOMAIN){
-            participants.forEach(node=>{ node.rotation=0; });
+            if(!prefersReducedMotion){
+              participants.forEach(node=>{
+                if(!Number.isFinite(node.baseX) || !Number.isFinite(node.baseY)) return;
+                node.x=node.baseX+Math.sin(time*0.00055+node.phase)*7;
+                node.y=node.baseY+Math.cos(time*0.00045+node.phase)*4;
+                node.rotation=Math.sin(time*0.00022+node.phase)*1.2;
+              });
+            }
           } else if(!prefersReducedMotion){
             participants.forEach(node=>{
               const sway=Math.sin(time*0.0005+node.phase)*4.8;
@@ -995,8 +1002,10 @@
         participants.forEach((node,index)=>{
           const position=positions[index];
           if(!position) return;
-          node.x=position.x-node.size.width/2;
-          node.y=position.y-node.size.height/2;
+          node.baseX=position.x-node.size.width/2;
+          node.baseY=position.y-node.size.height/2;
+          node.x=node.baseX;
+          node.y=node.baseY;
           node.rotation=0;
           node.targetX=null;
           node.targetY=null;
@@ -1164,7 +1173,9 @@
         });
         if(waitingNode){
           const {width,height}=bounds(); waitingNode.targetX=width/2-waitingNode.size.width/2; waitingNode.targetY=height-waitingNode.size.height-22; waitingNode.targetRotation=0; waitingNode.el.classList.add('waiting');
-          const note=document.createElement('div'); note.className='waiting-note'; note.textContent='다음 라운드 대기'; teamLayer.appendChild(note); requestAnimationFrame(()=>note.classList.add('visible'));
+          if(!IS_SEMINA_DOMAIN){
+            const note=document.createElement('div'); note.className='waiting-note'; note.textContent='다음 라운드 대기'; teamLayer.appendChild(note); requestAnimationFrame(()=>note.classList.add('visible'));
+          }
         }
         saveHistory('match_created');
         updateModeUI();
@@ -1381,7 +1392,9 @@
           waitingNode.targetY=height-waitingNode.size.height-22;
           waitingNode.targetRotation=0;
           waitingNode.el.classList.add('waiting');
-          const note=document.createElement('div'); note.className='waiting-note'; note.textContent='다음 조 편성 대기'; teamLayer.appendChild(note); requestAnimationFrame(()=>note.classList.add('visible'));
+          if(!IS_SEMINA_DOMAIN){
+            const note=document.createElement('div'); note.className='waiting-note'; note.textContent='다음 조 편성 대기'; teamLayer.appendChild(note); requestAnimationFrame(()=>note.classList.add('visible'));
+          }
         }
 
         saveHistory('match_created');
