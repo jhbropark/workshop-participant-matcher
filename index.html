@@ -193,7 +193,28 @@
     .order-notice p+p{margin-top:2px;}
     .order-notice .notice-emphasis{margin-top:8px;font-size:13px;color:var(--muted);}
     @media(max-width:650px){.order-board{inset:5% 5%;gap:14px;padding:18px}.order-list{grid-template-columns:1fr}.order-item{min-height:52px}}
-  </style>
+  
+    body.seminawith-page .app{background:#f8f6f0;}
+    body.seminawith-page .survey-qr{left:auto;right:24px;top:24px;transform:none;display:none;width:min(330px,27vw);padding:22px 20px 18px;background:rgba(255,255,255,.96);border:1px solid #e1ddd2;border-radius:26px;box-shadow:0 18px 42px rgba(45,43,36,.12);text-align:center;}
+    body.seminawith-page .app.is-matched .survey-qr{display:block;}
+    .seminawith-keyword-kicker{color:#7b766b;font-size:11px;letter-spacing:.12em;text-transform:uppercase;}
+    .seminawith-keyword-title{margin-top:7px;font-size:18px;font-weight:600;letter-spacing:-.04em;}
+    .seminawith-keywords{display:grid;gap:6px;margin:15px 0 14px;}
+    .seminawith-keyword{padding:10px 12px;border:1px solid #ddd8cd;border-radius:12px;background:#fbfaf6;color:#777166;font-size:15px;letter-spacing:-.03em;}
+    .seminawith-keyword.active{border-color:#202326;background:#202326;color:#fff;font-weight:600;}
+    .seminawith-upload-qr{display:block;width:190px;height:190px;margin:3px auto 10px;border-radius:10px;}
+    .seminawith-upload-label{font-size:12px;font-weight:600;letter-spacing:-.03em;}
+    .seminawith-upload-note{margin:5px 0 0;color:#777166;font-size:10px;line-height:1.5;}
+    body.seminawith-page .team-card::before{display:block;border-color:#d7d0c2;}
+    body.seminawith-page .team-card::after{display:block;content:attr(data-keyword);bottom:-8px;color:#777166;font-size:11px;font-weight:600;letter-spacing:.04em;}
+    body.seminawith-page .team-walker{display:none;}
+    body.seminawith-page .topic-panel{display:none;}
+    body.seminawith-page .match-notice{left:24px;right:auto;bottom:18px;transform:none;border:0;background:rgba(255,255,255,.84);color:#69645b;}
+    body.seminawith-page footer{background:rgba(248,246,240,.94);border-top:1px solid #e1ddd2;}
+    body.seminawith-page .person{border-color:transparent;}
+    @media(max-width:900px){body.seminawith-page .survey-qr{right:14px;width:238px;padding:15px 12px 12px}.seminawith-upload-qr{width:132px;height:132px}.seminawith-keyword{padding:8px 9px;font-size:13px}.seminawith-keyword-title{font-size:16px}}
+    @media(max-width:700px){body.seminawith-page .survey-qr{left:50%;right:auto;top:10px;width:calc(100vw - 28px);transform:translateX(-50%);padding:10px 14px 9px}.seminawith-keywords{display:flex;justify-content:center;gap:6px;margin:8px 0}.seminawith-keyword{padding:6px 9px;font-size:12px}.seminawith-keyword-kicker,.seminawith-keyword-title,.seminawith-upload-note{display:none}.seminawith-upload-qr{width:82px;height:82px;margin:3px auto 4px}.seminawith-upload-label{font-size:10px}body.seminawith-page .match-notice{left:14px;right:14px;bottom:5px;text-align:center}.app.group-mode.seminawith-layout .team-card{width:47vw;height:116px}}
+</style>
 </head>
 <body>
   <svg width="0" height="0" aria-hidden="true" focusable="false">
@@ -469,16 +490,21 @@
       const IS_TEAM_DOMAIN = location.hostname === 'team.varis.kr';
       const IS_DICE_DOMAIN = location.hostname === 'dice.varis.kr';
       const IS_SEMINA_DOMAIN = location.hostname === 'semina.varis.kr';
+      const IS_SEMINAWITH_DOMAIN = location.hostname === 'seminawith.varis.kr';
+      const SEMINAWITH_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeImfkWNyNIbEOQcMnM-xqR6ElP1hly_hqIU_CvCSjJj6-l8g/viewform?usp=header';
+      const SEMINAWITH_KEYWORDS = ['공간','경험','참여'];
       const IS_SAMPLE_40 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample40'); const IS_SAMPLE_50 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample50'); const IS_SEMINA_SAMPLE = IS_SAMPLE_40 || IS_SAMPLE_50;
       const SAMPLE_40_NAMES = Array.from({length:40},(_,i)=>'샘플 '+String(i+1).padStart(2,'0')); const SAMPLE_50_NAMES = Array.from({length:50},(_,i)=>'샘플 '+String(i+1).padStart(2,'0'));
       const IS_ORDER_DOMAIN = IS_DICE_DOMAIN;
-      const IS_TALK_DOMAIN = ['talk.varis.kr','talkwith.varis.kr','team.varis.kr','dice.varis.kr','semina.varis.kr'].includes(location.hostname);
-      const IS_GROUP_DISCUSSION = ['talkwith.varis.kr','team.varis.kr'].includes(location.hostname);
-      const PROJECT_KEY = IS_SEMINA_DOMAIN ? 'semina-1on1' : IS_DICE_DOMAIN ? 'dice-1on1' : IS_GROUP_DISCUSSION ? (IS_TEAM_DOMAIN ? 'team-group' : 'talk-group') : 'talk-1on1';
-      const INTERVIEW_TOPICS = IS_ORDER_DOMAIN || IS_SEMINA_DOMAIN ? [] : IS_TEAM_DOMAIN ? TEAM_DISCUSSION_TOPICS : IS_GROUP_DISCUSSION ? TALKWITH_DISCUSSION_TOPICS : IS_TALK_DOMAIN ? TALK_INTERVIEW_TOPICS : ONE_ON_ONE_TOPICS;
+      const IS_TALK_DOMAIN = ['talk.varis.kr','talkwith.varis.kr','team.varis.kr','dice.varis.kr','semina.varis.kr','seminawith.varis.kr'].includes(location.hostname);
+      const IS_GROUP_DISCUSSION = ['talkwith.varis.kr','team.varis.kr','seminawith.varis.kr'].includes(location.hostname);
+      const PROJECT_KEY = IS_SEMINA_DOMAIN ? 'semina-1on1' : IS_SEMINAWITH_DOMAIN ? 'semina-group' : IS_DICE_DOMAIN ? 'dice-1on1' : IS_GROUP_DISCUSSION ? (IS_TEAM_DOMAIN ? 'team-group' : 'talk-group') : 'talk-1on1';
+      const INTERVIEW_TOPICS = IS_ORDER_DOMAIN || IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN ? [] : IS_TEAM_DOMAIN ? TEAM_DISCUSSION_TOPICS : IS_GROUP_DISCUSSION ? TALKWITH_DISCUSSION_TOPICS : IS_TALK_DOMAIN ? TALK_INTERVIEW_TOPICS : ONE_ON_ONE_TOPICS;
       app.classList.toggle('group-mode',IS_GROUP_DISCUSSION);
-      document.body.classList.toggle('semina-page',IS_SEMINA_DOMAIN);
-      document.title=IS_ORDER_DOMAIN?'Workshop Presentation Order':IS_GROUP_DISCUSSION?'Workshop Group Discussion Matcher':IS_SEMINA_DOMAIN?'Semina 1:1 Matcher':'Workshop 1:1 Matcher';
+      app.classList.toggle('seminawith-layout',IS_SEMINAWITH_DOMAIN);
+      document.body.classList.toggle('semina-page',IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN);
+      document.body.classList.toggle('seminawith-page',IS_SEMINAWITH_DOMAIN);
+      document.title=IS_ORDER_DOMAIN?'Workshop Presentation Order':IS_SEMINAWITH_DOMAIN?'Semina With Group Matcher':IS_GROUP_DISCUSSION?'Workshop Group Discussion Matcher':IS_SEMINA_DOMAIN?'Semina 1:1 Matcher':'Workshop 1:1 Matcher';
       stage.setAttribute('aria-label',IS_ORDER_DOMAIN?'발표 순서 공간':IS_GROUP_DISCUSSION?'참여자 조별 토론 공간':'참여자 매칭 공간');
       onButton.textContent=IS_ORDER_DOMAIN?'발표 순서 뽑기':IS_GROUP_DISCUSSION?'조 편성':'매칭';
       rematch.textContent=IS_ORDER_DOMAIN?'다시 뽑기':IS_GROUP_DISCUSSION?'다시 조 편성':'다시';
@@ -774,8 +800,8 @@
       function setFacilitator(node){
         const label=node.roleLabel;
         label.hidden=false;
-        label.textContent='진행자';
-        label.title='대화의 흐름과 순서를 돕는 사람';
+        label.textContent=IS_SEMINAWITH_DOMAIN?'녹음 담당':'진행자';
+        label.title=IS_SEMINAWITH_DOMAIN?'이 그룹의 대화 녹음을 맡은 사람':'대화의 흐름과 순서를 돕는 사람';
         label.setAttribute('aria-label','진행자');
         node.el.classList.add('has-role');
         node.role='facilitator';
@@ -1037,8 +1063,20 @@
         if(safePool.length>=teamCount) return safePool.slice(0,teamCount);
         return safePool.concat(shuffle(all.filter(candidate=>!safePool.includes(candidate)))).slice(0,teamCount);
       }
-      function getTeamCenters(teamCount, hasWaiting){
-        const {width,height}=bounds(); const bottomReserve=hasWaiting?92:34; const topReserve=mode==='matched'?(width<700?220:200):0; const usableH=Math.max(160,height-bottomReserve-topReserve);
+      function getTeamCenters(teamCount,hasWaiting){
+        const {width,height}=bounds();
+        if(IS_SEMINAWITH_DOMAIN){
+          const panelReserve=Math.min(360,Math.max(250,width*.29));
+          const usableWidth=Math.max(300,width-panelReserve-34);
+          const cols=width<700?2:Math.min(2,teamCount);
+          const rows=Math.max(1,Math.ceil(teamCount/cols));
+          const top=width<700?150:30;
+          const bottom=width<700?42:34;
+          const cellW=usableWidth/cols;
+          const cellH=Math.max(118,(height-top-bottom)/rows);
+          return Array.from({length:teamCount},(_,i)=>({x:cellW*(i%cols+.5),y:top+cellH*(Math.floor(i/cols)+.5)+6,cellW,cellH}));
+        }
+        const bottomReserve=hasWaiting?92:34; const topReserve=mode==='matched'?(width<700?220:200):0; const usableH=Math.max(160,height-bottomReserve-topReserve);
         const minCardW=width<650?170:250; const cols=Math.max(1,Math.min(4,Math.floor(width/minCardW),teamCount)); const rows=Math.ceil(teamCount/cols);
         const cellW=width/cols; const cellH=usableH/rows; const centers=[];
         for(let i=0;i<teamCount;i++){ const col=i%cols; const row=Math.floor(i/cols); centers.push({x:cellW*col+cellW/2, y:topReserve+cellH*row+cellH/2+6, cellW, cellH}); }
@@ -1341,11 +1379,18 @@
         setSyncStatus((hasInterestOrder?'관심사 순서 ':'발표 순서 ') + presentationOrders.length + '회');
         syncToSheets('presentation_order_created',hasInterestOrder?'interest_based_order':'random_order');
       }
+      function renderSeminaWithPanel(){
+        if(!IS_SEMINAWITH_DOMAIN) return;
+        surveyQr.innerHTML='<div class="seminawith-keyword-kicker">GROUP DISCUSSION</div><div class="seminawith-keyword-title">오늘의 대화 키워드</div><div class="seminawith-keywords">'+SEMINAWITH_KEYWORDS.map(keyword=>'<div class="seminawith-keyword">'+escapeHtml(keyword)+'</div>').join('')+'</div><img class="seminawith-upload-qr" alt="그룹 녹음파일 업로드 설문 QR 코드" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data='+encodeURIComponent(SEMINAWITH_FORM_URL)+'"><div class="seminawith-upload-label">지정된 녹음 담당자만 업로드</div><p class="seminawith-upload-note">대화가 끝난 뒤 QR을 스캔해 키워드·참여자·녹음파일만 제출해 주세요.</p>';
+      }
+
+      function keywordForGroup(index){ return SEMINAWITH_KEYWORDS[index % SEMINAWITH_KEYWORDS.length]; }
+
       function matchParticipants(){
         if(IS_ORDER_DOMAIN){ drawPresentationOrder(); return; }
         if(!IS_GROUP_DISCUSSION){ matchParticipantsInPairs(); return; }
         if(participants.length<2) return;
-        showInterviewTopic(nextInterviewTopic());
+        if(IS_SEMINAWITH_DOMAIN){ renderSeminaWithPanel(); } else { showInterviewTopic(nextInterviewTopic()); }
         const groupSizes=groupSizesForCount(participants.length);
         if(!groupSizes.length) return;
         let waitingNode=null;
@@ -1380,8 +1425,10 @@
             group.slice(index+1).forEach(other=>matchHistory.add(pairKey(person,other)));
             cursor+=person.size.width+gap;
           });
+          const keyword=keywordForGroup(i);
           const card=document.createElement('div'); card.className='team-card'; card.style.left=`${center.x}px`; card.style.top=`${center.y}px`; card.style.setProperty('--team-tilt',`${random(-2.2,2.2)}deg`); card.innerHTML=`<img class="team-walker" alt="" src="data:image/gif;base64,R0lGODlh8ABQAPf/AAAAAB8hJh8iJSAiJiAiJyAjJSAjJiAjJiAjJiAkJCAkJCEjJSEjJiEjJiEjJyEkJiIiKSoqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKioqKgD/ACH/C05FVFNDQVBFMi4wAwEAAAAh+QQJCAD/ACzAAAMAGgA2AAAI/wD/CRw4kICBgwgJEFzIUCBCAQ4cCEDYsOJBBwwZHKy4cCNHjxwNMuD4z4EBhR8NkHSo8qOAlf8mkjSAcaXJmTVJ3nQJU2ZKmCAbGszZUCPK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">`; teamLayer.appendChild(card); requestAnimationFrame(()=>card.classList.add('visible'));
-          card.setAttribute('aria-label',`${group.length}명 그룹`);
+          card.setAttribute('aria-label',`${group.length}명 그룹 · ${keyword}`);
+          card.dataset.keyword=keyword;
 
           card.querySelector('.team-walker')?.remove();
         });
