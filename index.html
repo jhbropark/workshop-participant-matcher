@@ -922,9 +922,9 @@
             if(!prefersReducedMotion){
               participants.forEach(node=>{
                 if(!Number.isFinite(node.baseX) || !Number.isFinite(node.baseY)) return;
-                node.x=node.baseX+Math.sin(time*0.00055+node.phase)*7;
-                node.y=node.baseY+Math.cos(time*0.00045+node.phase)*4;
-                node.rotation=Math.sin(time*0.00022+node.phase)*1.2;
+                node.x=node.baseX+Math.sin(time*0.00115+node.phase)*18;
+                node.y=node.baseY+Math.cos(time*0.00095+node.phase)*11;
+                node.rotation=Math.sin(time*0.00055+node.phase)*2.2;
               });
             }
           } else if(!prefersReducedMotion){
