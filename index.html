@@ -46,24 +46,8 @@
       filter:url(#roughen); user-select:none;
     }
     .person-name{position:relative;z-index:2;font-size:clamp(12px,1.2vw,15px);font-weight:500;letter-spacing:-.025em;white-space:nowrap;}
-    body.semina-page .person{border:0;background:#f2efe8;box-shadow:0 14px 30px rgba(32,35,38,.10);}
-    body.semina-page .person-name{font-size:48px;font-weight:500;letter-spacing:-.06em;}
-    body.semina-page .shape-circle{background:#dfe7fb;}
-    body.semina-page .shape-capsule{background:#f2dfd3;}
-    body.semina-page .shape-square{background:#deeee3;}
-    body.semina-page .shape-blob{background:#f1dfeb;}
-    body.semina-page .shape-diamond{background:#e6ddf5;}
-    body.semina-page .shape-arch{background:#f3ebc8;}
-    body.semina-page .shape-leaf{background:#dcecef;}
-    body.semina-page .shape-pebble{background:#eee0d4;}
-    body.semina-page .shape-wave{background:#dfead8;}
-    body.semina-page .shape-soft{background:#f1dfdc;}
-    body.semina-page .shape-bean{background:#e3e0f1;}
-    body.semina-page .shape-cloud{background:#dce8f4;}
-    body.semina-page .shape-drop{background:#f3e2d4;}
-    body.semina-page .shape-tilt{background:#deeee8;}
-    body.semina-page .shape-slant{background:#eee6d2;}
-    body.semina-page .shape-notch{background:#e8deeb;}
+    body.semina-page .person{border:0;background:var(--shape-color,#f2efe8);color:var(--shape-text,var(--ink));box-shadow:0 14px 30px rgba(32,35,38,.10);}
+    body.semina-page .person-name{font-size:28px;font-weight:500;letter-spacing:-.05em;}
     .role-label{position:absolute;left:0;top:0;z-index:35;transform:translateX(-50%);padding:2px 5px;background:var(--paper);color:var(--ink);font-size:10px;line-height:1.2;letter-spacing:-.02em;text-align:center;white-space:nowrap;box-shadow:0 1px 0 rgba(32,35,38,.14);pointer-events:none;}
     .person.matched-a .role-label{color:var(--ink);background:var(--paper);}
     .shape-circle{border-radius:50%; aspect-ratio:1.24/1;}
@@ -295,6 +279,25 @@
       document.querySelector('.actions').appendChild(SYNC_STATUS);
 
       const SHAPES = ['circle','capsule','square','blob','diamond','arch','leaf','pebble','wave','soft','bean','cloud','drop','tilt','slant','notch'];
+
+      const PANTONE_COLORS = [
+        {hex:'#FF6F61',text:'#202326'},
+        {hex:'#0F4C81',text:'#FFFFFF'},
+        {hex:'#939597',text:'#FFFFFF'},
+        {hex:'#F5DF4D',text:'#202326'},
+        {hex:'#6667AB',text:'#FFFFFF'},
+        {hex:'#BB2649',text:'#FFFFFF'},
+        {hex:'#FFBE98',text:'#202326'},
+        {hex:'#5F4B8B',text:'#FFFFFF'},
+        {hex:'#88B04B',text:'#202326'},
+        {hex:'#F7CAC9',text:'#202326'},
+        {hex:'#92A8D1',text:'#202326'},
+        {hex:'#955251',text:'#FFFFFF'},
+        {hex:'#B163A3',text:'#FFFFFF'},
+        {hex:'#009473',text:'#FFFFFF'},
+        {hex:'#DD4124',text:'#FFFFFF'},
+        {hex:'#45B5AA',text:'#202326'}
+      ];
 
       const ONE_ON_ONE_TOPICS = [
         {id:1,title:"나를 사로잡는 것",q1:"최근 나를 오래 머물게 하거나 다시 보게 만든 영상·전시·게임·음악은 무엇인가요?",q2:"어떤 장면이나 표현이 특히 좋았나요? 그때 어떤 감정을 느꼈나요?"},
@@ -734,6 +737,9 @@
       function createParticipant(name, shapeName, index, participantId, metadata={}){
         const el=document.createElement('div');
         el.className=`person shape-${shapeName}`;
+        const pantone=PANTONE_COLORS[Math.floor(Math.random()*PANTONE_COLORS.length)];
+        el.style.setProperty('--shape-color',pantone.hex);
+        el.style.setProperty('--shape-text',pantone.text);
         el.innerHTML=`<span class="person-name">${escapeHtml(name)}</span>`;
         floatingLayer.appendChild(el);
         const roleLabel=document.createElement('span');
