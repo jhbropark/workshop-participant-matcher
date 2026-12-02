@@ -28,6 +28,7 @@
 </main>
 <script>
 const COMPLETE_KEY='semina-registration-complete-v1';
+const DUPLICATE_KEY='semina-registration-already-v1';
 const form=document.getElementById('registrationForm');
 const button=document.getElementById('submitButton');
 const statusBox=document.getElementById('status');
@@ -51,8 +52,24 @@ function showCompletion(name){
   main.appendChild(message);
   document.body.appendChild(main);
 }
+function showAlreadyRegistered(){
+  document.title='이미 등록됨';
+  document.body.innerHTML='';
+  const main=document.createElement('main');
+  main.className='card completion-card';
+  const message=document.createElement('div');
+  message.className='completion-message';
+  const paragraph=document.createElement('p');
+  paragraph.textContent='이미 참석 등록된 이메일입니다.';
+  message.appendChild(paragraph);
+  main.appendChild(message);
+  document.body.appendChild(main);
+}
 const completedName=localStorage.getItem(COMPLETE_KEY);
-if(completedName){
+const duplicateRegistration=localStorage.getItem(DUPLICATE_KEY);
+if(duplicateRegistration){
+  showAlreadyRegistered();
+}else if(completedName){
   showCompletion(completedName);
 }else{
   form.addEventListener('submit',async(event)=>{
@@ -64,8 +81,13 @@ if(completedName){
       const response=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const data=await response.json().catch(()=>null);
       if(!response.ok||!data?.ok) throw new Error(data?.error||'register_failed');
-      localStorage.setItem(COMPLETE_KEY,payload.participant.name);
-      showCompletion(payload.participant.name);
+      if(data.alreadyRegistered){
+        localStorage.setItem(DUPLICATE_KEY,'1');
+        showAlreadyRegistered();
+      }else{
+        localStorage.setItem(COMPLETE_KEY,payload.participant.name);
+        showCompletion(payload.participant.name);
+      }
     }catch(error){
       showStatus('등록에 실패했습니다. 잠시 후 다시 시도해 주세요.','error');
     }finally{
