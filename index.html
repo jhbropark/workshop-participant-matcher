@@ -696,7 +696,7 @@
           const remoteRosterSignature=remoteParticipants.map(item=>typeof item==='string'?item:String(item?.id||'')+'::'+String(item?.name||'')).sort().join('|');
           const currentRosterSignature=participants.map(item=>String(item.participantId||'')+'::'+String(item.name||'')).sort().join('|');
           const rosterChanged=remoteRosterSignature!==currentRosterSignature;
-          if(IS_SEMINA_DOMAIN){
+          if(IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN){
             if(!IS_SEMINA_SAMPLE && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants);
           }else if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent){
             setNames(remoteParticipants);
