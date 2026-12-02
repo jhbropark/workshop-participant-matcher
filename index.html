@@ -194,26 +194,11 @@
     .order-notice .notice-emphasis{margin-top:8px;font-size:13px;color:var(--muted);}
     @media(max-width:650px){.order-board{inset:5% 5%;gap:14px;padding:18px}.order-list{grid-template-columns:1fr}.order-item{min-height:52px}}
   
-    body.seminawith-page .app{background:#f8f6f0;}
-    body.seminawith-page .survey-qr{left:auto;right:24px;top:24px;transform:none;display:none;width:min(330px,27vw);padding:22px 20px 18px;background:rgba(255,255,255,.96);border:1px solid #e1ddd2;border-radius:26px;box-shadow:0 18px 42px rgba(45,43,36,.12);text-align:center;}
-    body.seminawith-page .app.is-matched .survey-qr{display:block;}
-    .seminawith-keyword-kicker{color:#7b766b;font-size:11px;letter-spacing:.12em;text-transform:uppercase;}
-    .seminawith-keyword-title{margin-top:7px;font-size:18px;font-weight:600;letter-spacing:-.04em;}
-    .seminawith-keywords{display:grid;gap:6px;margin:15px 0 14px;}
-    .seminawith-keyword{padding:10px 12px;border:1px solid #ddd8cd;border-radius:12px;background:#fbfaf6;color:#777166;font-size:15px;letter-spacing:-.03em;}
-    .seminawith-keyword.active{border-color:#202326;background:#202326;color:#fff;font-weight:600;}
-    .seminawith-upload-qr{display:block;width:190px;height:190px;margin:3px auto 10px;border-radius:10px;}
-    .seminawith-upload-label{font-size:12px;font-weight:600;letter-spacing:-.03em;}
-    .seminawith-upload-note{margin:5px 0 0;color:#777166;font-size:10px;line-height:1.5;}
-    body.seminawith-page .team-card::before{display:block;border-color:#d7d0c2;}
-    body.seminawith-page .team-card::after{display:block;content:attr(data-keyword);bottom:-8px;color:#777166;font-size:11px;font-weight:600;letter-spacing:.04em;}
-    body.seminawith-page .team-walker{display:none;}
-    body.seminawith-page .topic-panel{display:none;}
-    body.seminawith-page .match-notice{left:24px;right:auto;bottom:18px;transform:none;border:0;background:rgba(255,255,255,.84);color:#69645b;}
-    body.seminawith-page footer{background:rgba(248,246,240,.94);border-top:1px solid #e1ddd2;}
-    body.seminawith-page .person{border-color:transparent;}
-    @media(max-width:900px){body.seminawith-page .survey-qr{right:14px;width:238px;padding:15px 12px 12px}.seminawith-upload-qr{width:132px;height:132px}.seminawith-keyword{padding:8px 9px;font-size:13px}.seminawith-keyword-title{font-size:16px}}
-    @media(max-width:700px){body.seminawith-page .survey-qr{left:50%;right:auto;top:10px;width:calc(100vw - 28px);transform:translateX(-50%);padding:10px 14px 9px}.seminawith-keywords{display:flex;justify-content:center;gap:6px;margin:8px 0}.seminawith-keyword{padding:6px 9px;font-size:12px}.seminawith-keyword-kicker,.seminawith-keyword-title,.seminawith-upload-note{display:none}.seminawith-upload-qr{width:82px;height:82px;margin:3px auto 4px}.seminawith-upload-label{font-size:10px}body.seminawith-page .match-notice{left:14px;right:14px;bottom:5px;text-align:center}.app.group-mode.seminawith-layout .team-card{width:47vw;height:116px}}
+    /* Semina With shares the Semina visual system exactly. */
+    body.seminawith-page .seminawith-keyword-kicker,body.seminawith-page .seminawith-keyword-title,body.seminawith-page .seminawith-keywords,body.seminawith-page .seminawith-upload-note{display:none;}
+    body.seminawith-page .seminawith-upload-qr{display:block;}
+    body.seminawith-page .seminawith-upload-label{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);color:var(--muted);font-size:10px;letter-spacing:.04em;white-space:nowrap;}
+    body.seminawith-page .team-card::after{display:block;content:attr(data-keyword);bottom:-8px;color:var(--muted);font-size:10px;letter-spacing:.04em;}
 </style>
 </head>
 <body>
@@ -1382,7 +1367,7 @@
       }
       function renderSeminaWithPanel(){
         if(!IS_SEMINAWITH_DOMAIN) return;
-        surveyQr.innerHTML='<div class="seminawith-keyword-kicker">GROUP DISCUSSION</div><div class="seminawith-keyword-title">오늘의 대화 키워드</div><div class="seminawith-keywords">'+SEMINAWITH_KEYWORDS.map(keyword=>'<div class="seminawith-keyword">'+escapeHtml(keyword)+'</div>').join('')+'</div><img class="seminawith-upload-qr" alt="그룹 녹음파일 업로드 설문 QR 코드" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data='+encodeURIComponent(SEMINAWITH_FORM_URL)+'"><div class="seminawith-upload-label">모더레이터만 녹음파일 업로드</div><p class="seminawith-upload-note">대화가 끝난 뒤 QR을 스캔해 키워드·참여자·녹음파일만 제출해 주세요.</p>';
+        surveyQr.innerHTML='<div class="seminawith-keyword-kicker">GROUP DISCUSSION</div><div class="seminawith-keyword-title">오늘의 대화 키워드</div><div class="seminawith-keywords">'+SEMINAWITH_KEYWORDS.map(keyword=>'<div class="seminawith-keyword">'+escapeHtml(keyword)+'</div>').join('')+'</div><img class="seminawith-upload-qr" alt="그룹 녹음파일 업로드 설문 QR 코드" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=0&data='+encodeURIComponent(SEMINAWITH_FORM_URL)+'"><div class="seminawith-upload-label">모더레이터만 녹음파일 업로드</div><p class="seminawith-upload-note">대화가 끝난 뒤 QR을 스캔해 키워드·참여자·녹음파일만 제출해 주세요.</p>';
       }
 
       function keywordForGroup(index){ return SEMINAWITH_KEYWORDS[index % SEMINAWITH_KEYWORDS.length]; }
