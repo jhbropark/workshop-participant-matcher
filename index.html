@@ -140,7 +140,9 @@
     body.semina-page .guide-line{border:0;}
     body.semina-page .guide-line::before,body.semina-page .guide-line::after{display:none;}
     body.semina-page .person{border:0;}
-    body.semina-page .team-card::before{border:0;}
+    body.semina-page .team-card::before{content:"";position:absolute;inset:-22px;border:4px solid #FF1493;border-radius:50%;transform:none;filter:none;box-shadow:0 0 12px rgba(255,20,147,.45),0 0 26px rgba(255,20,147,.2);}
+    body.semina-page .team-card::after,body.semina-page .team-walker{display:none;}
+    body.semina-page .survey-qr{top:50%;transform:translate(-50%,-50%);}
     body.semina-page footer{border-top:0;}
     body.semina-page .state-button,body.semina-page .count-reset,body.semina-page .text-button{border:0;border-bottom:0;}
     body.semina-page .drawer{border-left:0;}
@@ -1077,7 +1079,16 @@
         participants.forEach(p=>{ clearInterviewRole(p); p.el.classList.remove('matched-a','matched-b','matched-c','matched-d','waiting'); p.targetX=null; p.targetY=null; });
         const centers=getTeamCenters(teams.length,!!waitingNode);
         teams.forEach((pair,i)=>{
-          const a=pair[0], b=pair[1]; const center=centers[i]; const gap=Math.min(34,center.cellW*.08);
+          const a=pair[0], b=pair[1];
+          let center=centers[i];
+          if(IS_SEMINA_DOMAIN){
+            const {width,height}=bounds();
+            const mobile=width<700;
+            const baseX=mobile ? width/2 : (i%2===0 ? width*.25 : width*.75);
+            const baseY=mobile ? (i%2===0 ? Math.max(90,height*.12) : Math.min(height-120,height*.88)) : height*.52;
+            center={...center,x:Math.max(110,Math.min(width-110,baseX+random(mobile?-20:-70,mobile?20:70))),y:Math.max(90,Math.min(height-120,baseY+random(-55,55)))};
+          }
+          const gap=Math.min(34,center.cellW*.08);
           a.el.classList.add('matched-a'); b.el.classList.add('matched-b');
           if(!IS_SEMINA_DOMAIN){ setInterviewRole(a,'interviewer'); setInterviewRole(b,'interviewee'); }
           const totalW=a.size.width+b.size.width+gap; const left=center.x-totalW/2;
