@@ -530,7 +530,7 @@
           const cohort = String(source.cohort || '').trim();
           const email = String(source.email || '').trim().toLowerCase();
           return {id,name,...(cohort?{cohort}:{}),...(email?{email}:{})};
-        }).filter(Boolean).slice(0,40);
+        }).filter(Boolean).slice(0,50);
       };
       const migrateStorage = () => {
         if(localStorage.getItem(STORAGE_KEYS.activeHistory) === null){
