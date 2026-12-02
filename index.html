@@ -802,7 +802,7 @@
         label.hidden=false;
         label.textContent=IS_SEMINAWITH_DOMAIN?'녹음 담당':'진행자';
         label.title=IS_SEMINAWITH_DOMAIN?'이 그룹의 대화 녹음을 맡은 사람':'대화의 흐름과 순서를 돕는 사람';
-        label.setAttribute('aria-label','진행자');
+        label.setAttribute('aria-label',IS_SEMINAWITH_DOMAIN?'녹음 담당':'진행자');
         node.el.classList.add('has-role');
         node.role='facilitator';
       }
