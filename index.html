@@ -970,7 +970,7 @@
         const qrSize=width<700?276:348;
         const qrHalf=qrSize/2+34;
         const cols=teamCount<=4?3:6;
-        const rows=teamCount<=4?2:Math.max(3,Math.ceil(teamCount/cols));
+        const rows=teamCount<=4?2:Math.max(5,Math.ceil(teamCount/cols));
         const top=width<700?24:28;
         const bottom=width<700?72:64;
         const usableH=Math.max(160,height-top-bottom);
