@@ -171,7 +171,7 @@ function registerParticipant_(ss, source, projectKey, raw) {
   const name = String(raw && raw.name || '').trim().replace(/\s+/g, ' ');
   const cohort = String(raw && raw.cohort || '').trim();
   const email = String(raw && raw.email || '').trim().toLowerCase();
-  if (!name || !/^([1-5])기$/.test(cohort) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!name || !/^(?:[1-5]기|강사|기업|기타)$/.test(cohort) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     throw new Error('invalid_participant');
   }
 
