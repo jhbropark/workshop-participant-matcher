@@ -280,25 +280,23 @@
 
       const SHAPES = ['circle','capsule','square','blob','diamond','arch','leaf','pebble','wave','soft','bean','cloud','drop','tilt','slant','notch'];
 
-      const PANTONE_COLORS = [
-        {hex:'#FF6F61',text:'#202326'},
-        {hex:'#0F4C81',text:'#FFFFFF'},
-        {hex:'#939597',text:'#FFFFFF'},
-        {hex:'#F5DF4D',text:'#202326'},
-        {hex:'#6667AB',text:'#FFFFFF'},
-        {hex:'#BB2649',text:'#FFFFFF'},
-        {hex:'#FFBE98',text:'#202326'},
-        {hex:'#5F4B8B',text:'#FFFFFF'},
-        {hex:'#88B04B',text:'#202326'},
-        {hex:'#F7CAC9',text:'#202326'},
-        {hex:'#92A8D1',text:'#202326'},
-        {hex:'#955251',text:'#FFFFFF'},
-        {hex:'#B163A3',text:'#FFFFFF'},
-        {hex:'#009473',text:'#FFFFFF'},
-        {hex:'#DD4124',text:'#FFFFFF'},
-        {hex:'#45B5AA',text:'#202326'}
+      const ATTENDEE_COLORS = [
+        {hex:'#FF595E',text:'#202326'}, // 코랄
+        {hex:'#FFCA3A',text:'#202326'}, // 비비드 옐로
+        {hex:'#1982C4',text:'#FFFFFF'}, // 브라이트 블루
+        {hex:'#00BBF9',text:'#202326'}, // 시안
+        {hex:'#FEE440',text:'#202326'}, // 레몬
+        {hex:'#F15BB5',text:'#202326'}, // 핫핑크
+        {hex:'#3A0CA3',text:'#FFFFFF'}, // 로열 퍼플
+        {hex:'#4CC9F0',text:'#202326'}, // 네온 블루
+        {hex:'#F72585',text:'#FFFFFF'}, // 마젠타
+        {hex:'#FF9F1C',text:'#202326'}, // 오렌지
+        {hex:'#2EC4B6',text:'#202326'}, // 터콰이즈
+        {hex:'#FFFFFF',text:'#202326'}, // 화이트
+        {hex:'#E63946',text:'#FFFFFF'}, // 레드
+        {hex:'#1D3557',text:'#FFFFFF'}, // 네이비
+        {hex:'#F1FAEE',text:'#202326'}  // 화이트 아이보리
       ];
-
       const ONE_ON_ONE_TOPICS = [
         {id:1,title:"나를 사로잡는 것",q1:"최근 나를 오래 머물게 하거나 다시 보게 만든 영상·전시·게임·음악은 무엇인가요?",q2:"어떤 장면이나 표현이 특히 좋았나요? 그때 어떤 감정을 느꼈나요?"},
         {id:2,title:"이 분야를 선택한 이유",q1:"미디어아트·영상·그래픽 분야를 직접 배워보고 싶다고 생각한 계기는 무엇인가요?",q2:"관심을 갖는 데서 그치지 않고, 실제로 시작하게 만든 순간이 있었나요?"},
@@ -737,9 +735,9 @@
       function createParticipant(name, shapeName, index, participantId, metadata={}){
         const el=document.createElement('div');
         el.className=`person shape-${shapeName}`;
-        const pantone=PANTONE_COLORS[Math.floor(Math.random()*PANTONE_COLORS.length)];
-        el.style.setProperty('--shape-color',pantone.hex);
-        el.style.setProperty('--shape-text',pantone.text);
+        const attendeeColor=ATTENDEE_COLORS[Math.floor(Math.random()*ATTENDEE_COLORS.length)];
+        el.style.setProperty('--shape-color',attendeeColor.hex);
+        el.style.setProperty('--shape-text',attendeeColor.text);
         el.innerHTML=`<span class="person-name">${escapeHtml(name)}</span>`;
         floatingLayer.appendChild(el);
         const roleLabel=document.createElement('span');
