@@ -493,6 +493,7 @@
       const IS_SEMINAWITH_DOMAIN = location.hostname === 'seminawith.varis.kr';
       const SEMINAWITH_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSeImfkWNyNIbEOQcMnM-xqR6ElP1hly_hqIU_CvCSjJj6-l8g/viewform?usp=header';
       const SEMINAWITH_KEYWORDS = ['공간','경험','참여'];
+      const SEMINAWITH_INITIAL_PARTICIPANTS = ['박준혁','박상찬','안종호','황유근','문은준'].map((name,index)=>({id:'real-'+(index+1),name}));
       const IS_SAMPLE_40 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample40'); const IS_SAMPLE_50 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample50'); const IS_SEMINA_SAMPLE = IS_SAMPLE_40 || IS_SAMPLE_50;
       const SAMPLE_40_NAMES = Array.from({length:40},(_,i)=>'샘플 '+String(i+1).padStart(2,'0')); const SAMPLE_50_NAMES = Array.from({length:50},(_,i)=>'샘플 '+String(i+1).padStart(2,'0'));
       const IS_ORDER_DOMAIN = IS_DICE_DOMAIN;
@@ -800,9 +801,9 @@
       function setFacilitator(node){
         const label=node.roleLabel;
         label.hidden=false;
-        label.textContent=IS_SEMINAWITH_DOMAIN?'녹음 담당':'진행자';
-        label.title=IS_SEMINAWITH_DOMAIN?'이 그룹의 대화 녹음을 맡은 사람':'대화의 흐름과 순서를 돕는 사람';
-        label.setAttribute('aria-label',IS_SEMINAWITH_DOMAIN?'녹음 담당':'진행자');
+        label.textContent=IS_SEMINAWITH_DOMAIN?'모더레이터':'진행자';
+        label.title=IS_SEMINAWITH_DOMAIN?'이 그룹의 대화를 진행하고 녹음을 확인하는 사람':'대화의 흐름과 순서를 돕는 사람';
+        label.setAttribute('aria-label',IS_SEMINAWITH_DOMAIN?'모더레이터':'진행자');
         node.el.classList.add('has-role');
         node.role='facilitator';
       }
@@ -1381,7 +1382,7 @@
       }
       function renderSeminaWithPanel(){
         if(!IS_SEMINAWITH_DOMAIN) return;
-        surveyQr.innerHTML='<div class="seminawith-keyword-kicker">GROUP DISCUSSION</div><div class="seminawith-keyword-title">오늘의 대화 키워드</div><div class="seminawith-keywords">'+SEMINAWITH_KEYWORDS.map(keyword=>'<div class="seminawith-keyword">'+escapeHtml(keyword)+'</div>').join('')+'</div><img class="seminawith-upload-qr" alt="그룹 녹음파일 업로드 설문 QR 코드" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data='+encodeURIComponent(SEMINAWITH_FORM_URL)+'"><div class="seminawith-upload-label">지정된 녹음 담당자만 업로드</div><p class="seminawith-upload-note">대화가 끝난 뒤 QR을 스캔해 키워드·참여자·녹음파일만 제출해 주세요.</p>';
+        surveyQr.innerHTML='<div class="seminawith-keyword-kicker">GROUP DISCUSSION</div><div class="seminawith-keyword-title">오늘의 대화 키워드</div><div class="seminawith-keywords">'+SEMINAWITH_KEYWORDS.map(keyword=>'<div class="seminawith-keyword">'+escapeHtml(keyword)+'</div>').join('')+'</div><img class="seminawith-upload-qr" alt="그룹 녹음파일 업로드 설문 QR 코드" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=6&data='+encodeURIComponent(SEMINAWITH_FORM_URL)+'"><div class="seminawith-upload-label">모더레이터만 녹음파일 업로드</div><p class="seminawith-upload-note">대화가 끝난 뒤 QR을 스캔해 키워드·참여자·녹음파일만 제출해 주세요.</p>';
       }
 
       function keywordForGroup(index){ return SEMINAWITH_KEYWORDS[index % SEMINAWITH_KEYWORDS.length]; }
@@ -1526,7 +1527,7 @@
       const storedParticipantNames=Array.isArray(cleanedStoredParticipants) ? cleanedStoredParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean) : [];
       const legacyDiceSample=IS_ORDER_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
       localParticipantsWerePresent=Array.isArray(cleanedStoredParticipants) && cleanedStoredParticipants.length > 0 && !legacyDiceSample;
-      setNames(IS_SAMPLE_40 ? SAMPLE_40_NAMES : IS_SAMPLE_50 ? SAMPLE_50_NAMES : (localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : (IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN) ? [] : DEFAULT_NAMES)));
+      setNames(IS_SAMPLE_40 ? SAMPLE_40_NAMES : IS_SAMPLE_50 ? SAMPLE_50_NAMES : (localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : (IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN) ? SEMINAWITH_INITIAL_PARTICIPANTS : DEFAULT_NAMES)));
       participantsInitialized=true;
       updateHistoryUI();
       loadRemoteHistory();

@@ -4,7 +4,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Semina 참석 등록</title>
+<title>참석 등록</title>
 <style>
 :root{color-scheme:light;--ink:#171717;--muted:#777;--line:#d6d6d1;--paper:#fff;}
 *{box-sizing:border-box}
@@ -38,8 +38,12 @@ button:disabled{opacity:.5;cursor:wait}
   <div id="status" class="status" role="status" aria-live="polite"></div>
 </main>
 <script>
-const COMPLETE_KEY='semina-registration-complete-v1';
-const DUPLICATE_KEY='semina-registration-already-v1';
+const IS_SEMINAWITH_DOMAIN=location.hostname==='seminawith.varis.kr';
+const SERVICE_NAME=IS_SEMINAWITH_DOMAIN?'Semina With':'Semina';
+const SERVICE_SOURCE=IS_SEMINAWITH_DOMAIN?'seminawith.varis.kr':'semina.varis.kr';
+const SERVICE_PROJECT=IS_SEMINAWITH_DOMAIN?'semina-group':'semina-1on1';
+const COMPLETE_KEY=(IS_SEMINAWITH_DOMAIN?'seminawith':'semina')+'-registration-complete-v1';
+const DUPLICATE_KEY=(IS_SEMINAWITH_DOMAIN?'seminawith':'semina')+'-registration-already-v1';
 const form=document.getElementById('registrationForm');
 const button=document.getElementById('submitButton');
 const statusBox=document.getElementById('status');
@@ -51,7 +55,7 @@ function showCompletion(name){
   main.className='card completion-card';
   const message=document.createElement('div');
   message.className='completion-message';
-  [name+'님, 참석 등록이 완료되었습니다.','이제 Semina 참여자로 등록되었습니다.','참석해주셔서 감사합니다!'].forEach(sentence=>{
+  [name+'님, 참석 등록이 완료되었습니다.','이제 '+SERVICE_NAME+' 참여자로 등록되었습니다.','참석해주셔서 감사합니다!'].forEach(sentence=>{
     const paragraph=document.createElement('p');
     paragraph.textContent=sentence;
     message.appendChild(paragraph);
@@ -82,7 +86,7 @@ if(duplicateRegistration){
   form.addEventListener('submit',async(event)=>{
     event.preventDefault();
     const formData=new FormData(form);
-    const payload={action:'register_participant',source:'semina.varis.kr',projectKey:'semina-1on1',participant:{name:String(formData.get('name')||'').trim(),cohort:String(formData.get('cohort')||'').trim(),email:String(formData.get('email')||'').trim().toLowerCase()}};
+    const payload={action:'register_participant',source:SERVICE_SOURCE,projectKey:SERVICE_PROJECT,participant:{name:String(formData.get('name')||'').trim(),cohort:String(formData.get('cohort')||'').trim(),email:String(formData.get('email')||'').trim().toLowerCase()}};
     button.disabled=true;
     button.textContent='등록 중…';
     showStatus('');
