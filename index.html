@@ -198,7 +198,8 @@
     body.seminawith-page .seminawith-keyword-kicker,body.seminawith-page .seminawith-keyword-title,body.seminawith-page .seminawith-keywords,body.seminawith-page .seminawith-upload-note{display:none;}
     body.seminawith-page .seminawith-upload-qr{display:block;}
     body.seminawith-page .seminawith-keyword-hashtags{position:absolute;left:50%;top:calc(100% + 4px);width:min(340px,calc(100vw - 24px));transform:translateX(-50%);color:var(--muted);font-size:36px;font-weight:500;line-height:2.2;letter-spacing:-.04em;text-align:center;white-space:normal;}
-    body.seminawith-page .seminawith-upload-label{position:absolute;left:50%;top:auto;bottom:58px;width:min(720px,calc(100vw - 32px));transform:translateX(-50%);z-index:40;color:var(--muted);font-size:10px;line-height:1.4;letter-spacing:-.03em;text-align:center;white-space:normal;}
+    body.seminawith-page .seminawith-upload-label{position:absolute;left:0;top:12px;bottom:auto;width:max-content;max-width:none;transform:translateX(-100%);z-index:40;color:var(--muted);font-size:12px;line-height:1.4;letter-spacing:-.03em;text-align:left;white-space:nowrap;pointer-events:none;will-change:transform;animation:seminawith-instruction-marquee 22s linear infinite;}
+    @keyframes seminawith-instruction-marquee{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
     body.seminawith-page .match-notice{display:none;}
     body.seminawith-page .team-card::after{display:block;content:attr(data-keyword);bottom:-8px;color:var(--muted);font-size:10px;letter-spacing:.04em;}
 </style>
@@ -1373,7 +1374,7 @@
         document.querySelectorAll('.seminawith-upload-label').forEach(node=>node.remove());
         const instruction=document.createElement('div');
         instruction.className='seminawith-upload-label';
-        instruction.innerHTML='모더레이터는<br>각 키워드 주제로 대화를 이끌어주세요!<br>단, 대화 진행 전 휴대폰 녹음기 실행 한 뒤<br>녹음 시작 후 대화를 시작해주세요!<br><br>완료된 녹음 파일을<br>&#39;QR코드&#39; 촬영 후 업로드 해주세요!';
+        instruction.textContent="모더레이터는 각 키워드 주제로 대화를 이끌어주세요! 단, 대화 진행 전 휴대폰 녹음기 실행 한 뒤 녹음 시작 후 대화를 시작해주세요! 완료된 녹음 파일을 'QR코드' 촬영 후 업로드 해주세요!";
         document.querySelector('.app')?.appendChild(instruction);
       }      function keywordForGroup(index){ return SEMINAWITH_KEYWORDS[index % SEMINAWITH_KEYWORDS.length]; }
 
