@@ -616,7 +616,11 @@
           const remoteParticipants=Array.isArray(data.participants) ? data.participants : [];
           const remoteNames=remoteParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean);
           const legacyRemoteSeminaSample=IS_SEMINA_DOMAIN && remoteNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>remoteNames.includes(name));
-          if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent) setNames(remoteParticipants);
+          if(IS_SEMINA_DOMAIN){
+            if(!legacyRemoteSeminaSample) setNames(remoteParticipants);
+          }else if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent){
+            setNames(remoteParticipants);
+          }
           if(IS_ORDER_DOMAIN){
             data.pairs.filter(pair=>typeof pair==='string' && pair.startsWith('order::')).forEach(order=>{ if(!presentationOrders.includes(order)) presentationOrders.push(order); });
             presentationOrders=presentationOrders.slice(-200);
