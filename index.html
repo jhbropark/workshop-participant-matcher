@@ -572,7 +572,6 @@
         const capacity=participants.length*(participants.length-1)/2;
         let message='';
         if(participants.length < 2) message='참여자가 2명 이상이어야 조 편성을 시작할 수 있습니다.';
-        else if(matchHistory.size >= capacity && capacity > 0) message='가능한 모든 조합을 사용했습니다. 다음 편성부터는 일부 조합이 반복될 수 있습니다.';
         else if(IS_GROUP_DISCUSSION && participants.length===5) message='현재 5명이라 4명 1조로 편성하고 1명은 다음 조를 기다립니다.';
         matchNotice.textContent=message;
         matchNotice.hidden=!message;
@@ -949,38 +948,52 @@
 
       function findPairTeams(participantNodes){
         if(participantNodes.length<2) return {teams:[],score:0};
-        let explored=0;
-        const deadStates=new Set();
-        const searchFresh=(remaining,teams)=>{
-          if(!remaining.length) return teams;
-          if(++explored>50000) return null;
-          const state=remaining.map(node=>node.name).sort().join('\u0001');
-          if(deadStates.has(state)) return null;
-          const first=remaining[0];
-          const candidates=shuffle(remaining.slice(1)).sort((a,b)=>{
-            const aUsed=matchHistory.has(pairKey(first,a))?1:0;
-            const bUsed=matchHistory.has(pairKey(first,b))?1:0;
-            return aUsed-bUsed;
-          });
-          for(const candidate of candidates){
-            if(matchHistory.has(pairKey(first,candidate))) continue;
-            const next=remaining.filter(node=>node!==first && node!==candidate);
-            const result=searchFresh(next,teams.concat([[first,candidate]]));
-            if(result) return result;
-          }
-          deadStates.add(state);
-          return null;
+        const sameCohortPair=(a,b)=>{
+          const aCohort=String(a?.cohort||'').trim();
+          const bCohort=String(b?.cohort||'').trim();
+          return /^([1-5])기$/.test(aCohort) && aCohort===bCohort;
         };
-        const fresh=searchFresh(shuffle(participantNodes),[]);
-        if(fresh) return {teams:fresh,score:0};
+        const runFreshSearch=(avoidSameCohort)=>{
+          let explored=0;
+          const deadStates=new Set();
+          const searchFresh=(remaining,teams)=>{
+            if(!remaining.length) return teams;
+            if(++explored>50000) return null;
+            const state=remaining.map(node=>node.name).sort().join('\u0001');
+            if(deadStates.has(state)) return null;
+            const first=remaining[0];
+            const candidates=shuffle(remaining.slice(1)).sort((a,b)=>{
+              const aSame=avoidSameCohort && sameCohortPair(first,a)?1:0;
+              const bSame=avoidSameCohort && sameCohortPair(first,b)?1:0;
+              if(aSame!==bSame) return aSame-bSame;
+              const aUsed=matchHistory.has(pairKey(first,a))?1:0;
+              const bUsed=matchHistory.has(pairKey(first,b))?1:0;
+              return aUsed-bUsed;
+            });
+            for(const candidate of candidates){
+              if(avoidSameCohort && sameCohortPair(first,candidate)) continue;
+              if(matchHistory.has(pairKey(first,candidate))) continue;
+              const next=remaining.filter(node=>node!==first && node!==candidate);
+              const result=searchFresh(next,teams.concat([[first,candidate]]));
+              if(result) return result;
+            }
+            deadStates.add(state);
+            return null;
+          };
+          return searchFresh(shuffle(participantNodes),[]);
+        };
+        const freshDifferentCohort=runFreshSearch(true);
+        if(freshDifferentCohort) return {teams:freshDifferentCohort,score:0};
+        const freshAnyCohort=runFreshSearch(false);
+        if(freshAnyCohort) return {teams:freshAnyCohort,score:0};
 
-        // No perfect fresh matching exists, so return the least-repeating fallback.
+        // 모든 신규 조합을 소진하면, 동일 기수는 최대한 피하면서 반복을 최소화한다.
         let bestTeams=null; let bestScore=Infinity;
         for(let attempt=0;attempt<600;attempt++){
           const shuffled=shuffle(participantNodes); const teams=[];
           for(let i=0;i<Math.floor(shuffled.length/2);i++){ teams.push([shuffled[i*2],shuffled[i*2+1]]); }
-          const score=teams.reduce((acc,pair)=>acc+(matchHistory.has(pairKey(pair[0],pair[1]))?1:0),0);
-          if(score<bestScore){ bestScore=score; bestTeams=teams; if(score===0) break; }
+          const score=teams.reduce((acc,pair)=>acc+(sameCohortPair(pair[0],pair[1])?1000:0)+(matchHistory.has(pairKey(pair[0],pair[1]))?1:0),0);
+          if(score<bestScore){ bestScore=score; bestTeams=teams; }
         }
         return {teams:bestTeams||[],score:bestScore};
       }
