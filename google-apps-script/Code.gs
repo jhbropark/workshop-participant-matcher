@@ -59,7 +59,7 @@ function doPost(e) {
     const recordedAt = payload.recordedAt || new Date().toISOString();
     if (action === 'register_participant') {
       const result = registerParticipant_(ss, source, projectKey, payload.participant || {});
-      return json_({ ok: true, action, projectKey, participant: result.participant, participants: result.participants });
+      return json_({ ok: true, action, projectKey, participant: result.participant, participants: result.participants, alreadyRegistered: Boolean(result.alreadyRegistered) });
     }
 
     const sessionId = String(payload.sessionId || 'unknown');
@@ -180,15 +180,15 @@ function registerParticipant_(ss, source, projectKey, raw) {
     return { id: String(item.id || ''), name: String(item.name || '').trim(), cohort: String(item.cohort || '').trim(), email: String(item.email || '').trim().toLowerCase() };
   }).filter(item => item.name);
   const existingIndex = current.findIndex(item => item.email && item.email === email);
+  if (existingIndex >= 0) {
+    return { participant: current[existingIndex], participants: current, alreadyRegistered: true };
+  }
   const participant = {
-    id: existingIndex >= 0 && current[existingIndex].id ? current[existingIndex].id : `participant-${Utilities.getUuid()}`,
+    id: `participant-${Utilities.getUuid()}`,
     name, cohort, email,
   };
-  if (existingIndex >= 0) current[existingIndex] = participant;
-  else {
-    if (current.length >= 40) throw new Error('participant_limit_reached');
-    current.push(participant);
-  }
+  if (current.length >= 40) throw new Error('participant_limit_reached');
+  current.push(participant);
   const participants = current.slice(0, 40);
   const recordedAt = new Date().toISOString();
   append_(ss, SHEETS.participants,
