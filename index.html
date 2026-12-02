@@ -57,6 +57,12 @@
     .person-name{position:relative;z-index:2;font-size:clamp(12px,1.2vw,15px);font-weight:500;letter-spacing:-.025em;white-space:nowrap;}
     body.semina-page .person,body.semina-page .person.matched-a,body.semina-page .person.matched-b,body.semina-page .person.matched-c,body.semina-page .person.matched-d{border:0;background:transparent;color:var(--font-color,var(--ink));box-shadow:none;}
     body.semina-page .person-name{font-size:28px;font-weight:500;letter-spacing:-.05em;color:var(--font-color,var(--ink));}
+    .collision-hearts{position:absolute;left:0;top:0;width:0;height:0;z-index:70;pointer-events:none;}
+    .collision-heart{position:absolute;left:0;top:0;color:#E11D48;font-family:Arial,sans-serif;font-size:24px;line-height:1;opacity:0;transform:translate(-50%,-50%) scale(.2);animation:collisionHeartBurst 2s cubic-bezier(.2,.7,.2,1) forwards;filter:drop-shadow(0 2px 4px rgba(225,29,72,.25));}
+    .collision-heart:nth-child(1){--heart-x:-72px;--heart-y:-54px;--heart-r:-18deg;}
+    .collision-heart:nth-child(2){--heart-x:72px;--heart-y:-48px;--heart-r:18deg;animation-delay:.05s;}
+    .collision-heart:nth-child(3){--heart-x:0px;--heart-y:72px;--heart-r:0deg;animation-delay:.1s;}
+    @keyframes collisionHeartBurst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0deg);}12%{opacity:1;}68%{opacity:1;transform:translate(calc(-50% + var(--heart-x)),calc(-50% + var(--heart-y))) scale(1.15) rotate(var(--heart-r));}100%{opacity:0;transform:translate(calc(-50% + var(--heart-x)),calc(-50% + var(--heart-y))) scale(.25) rotate(var(--heart-r));}}
     .role-label{position:absolute;left:0;top:0;z-index:35;transform:translateX(-50%);padding:2px 5px;background:var(--paper);color:var(--ink);font-size:10px;line-height:1.2;letter-spacing:-.02em;text-align:center;white-space:nowrap;box-shadow:0 1px 0 rgba(32,35,38,.14);pointer-events:none;}
     .person.matched-a .role-label{color:var(--ink);background:var(--paper);}
     .shape-circle{border-radius:50%; aspect-ratio:1.24/1;}
@@ -833,6 +839,21 @@
           ensureMotion(node);
         }
       }
+      const collisionBursts=new Map();
+      function triggerCollisionHearts(a,b,x,y){
+        const key=[a.id,b.id].sort().join('|');
+        const now=performance.now();
+        const last=collisionBursts.get(key)||0;
+        if(now-last<650) return;
+        collisionBursts.set(key,now);
+        const burst=document.createElement('div');
+        burst.className='collision-hearts';
+        burst.style.left=x+'px';
+        burst.style.top=y+'px';
+        burst.innerHTML='<span class="collision-heart">♥</span><span class="collision-heart">♥</span><span class="collision-heart">♥</span>';
+        floatingLayer.appendChild(burst);
+        window.setTimeout(()=>burst.remove(),2050);
+      }
       function handleCollisions(){
         for(let i=0;i<participants.length;i++){
           for(let j=i+1;j<participants.length;j++){
@@ -845,6 +866,7 @@
             const overlapX=(a.size.width+b.size.width)/2 - Math.abs(dx);
             const overlapY=(a.size.height+b.size.height)/2 - Math.abs(dy);
             if(overlapX<=0 || overlapY<=0) continue;
+            triggerCollisionHearts(a,b,(ax+bx)/2,(ay+by)/2);
 
             const horizontal = overlapX < overlapY;
             const sign = horizontal ? (dx===0 ? (Math.random()<.5 ? -1 : 1) : Math.sign(dx)) : (dy===0 ? (Math.random()<.5 ? -1 : 1) : Math.sign(dy));
