@@ -4,6 +4,7 @@ const PROJECTS = {
   'team.varis.kr': 'team-group',
   'dice.varis.kr': 'dice-1on1',
   'semina.varis.kr': 'semina-1on1',
+  'seminawith.varis.kr': 'semina-group',
 };
 
 const endpoint = () => process.env.VARIS_SYNC_ENDPOINT;
