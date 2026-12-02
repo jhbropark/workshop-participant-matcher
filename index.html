@@ -985,7 +985,9 @@
             if(!hitsQr) safe.push(candidate);
           }
         }
-        return shuffle(safe.concat(shuffle(all))).slice(0,teamCount);
+        const safePool=shuffle(safe);
+        if(safePool.length>=teamCount) return safePool.slice(0,teamCount);
+        return safePool.concat(shuffle(all.filter(candidate=>!safePool.includes(candidate)))).slice(0,teamCount);
       }
       function getTeamCenters(teamCount, hasWaiting){
         const {width,height}=bounds(); const bottomReserve=hasWaiting?92:34; const topReserve=mode==='matched'?(width<700?220:200):0; const usableH=Math.max(160,height-bottomReserve-topReserve);
