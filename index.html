@@ -714,7 +714,7 @@
               const ids=String(pair||'').split(' | ').map(part=>part.split('::')[0]).filter(Boolean);
               return ids.length===2 && ids.every(id=>remoteRosterIds.has(id));
             };
-            if(IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN) matchHistory=new Set([...matchHistory].filter(usesCurrentSeminaRoster));
+            if(IS_SEMINAWITH_DOMAIN) matchHistory=new Set(); else if(IS_SEMINA_DOMAIN) matchHistory=new Set([...matchHistory].filter(usesCurrentSeminaRoster));
             data.pairs.filter(pair=>typeof pair==='string' && pair && usesCurrentSeminaRoster(pair)).map(migrateRemotePairKey).filter(Boolean).forEach(pair=>matchHistory.add(pair));
             if(data.facilitatorCounts && typeof data.facilitatorCounts==='object' && Object.keys(facilitatorCounts).length===0){
               facilitatorCounts=Object.fromEntries(Object.entries(data.facilitatorCounts).filter(([id,count])=>Number.isFinite(Number(count)) && Number(count)>=0).map(([id,count])=>[id,Number(count)]));
