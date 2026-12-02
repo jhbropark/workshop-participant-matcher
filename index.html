@@ -143,7 +143,7 @@
     body.semina-page .team-card::before{display:none;}
     body.semina-page .team-card::after{display:none;}
     body.semina-page .team-walker{display:block;}
-    body.semina-page .survey-qr{top:50%;transform:translate(-50%,-50%);}
+    body.semina-page .survey-qr{left:clamp(170px,13vw,190px);top:50%;transform:translate(-50%,-50%);padding:18px;background:rgba(250,250,248,.96);border-radius:24px;box-shadow:0 20px 42px rgba(24,35,59,.12);}
     body.semina-page footer{border-top:0;}
     body.semina-page .state-button,body.semina-page .count-reset,body.semina-page .text-button{border:0;border-bottom:0;}
     body.semina-page .drawer{border-left:0;}
@@ -153,7 +153,7 @@
     body.semina-page .match-notice{border:0;}
     .survey-qr{position:absolute;left:50%;top:24px;z-index:36;display:none;transform:translateX(-50%);padding:0;background:transparent;border:0;box-shadow:none;perspective:900px;}
     .app.is-matched .survey-qr{display:block;}
-    .survey-qr img{display:block;width:348px;height:348px;transform:translateZ(18px) rotateX(2deg) rotateY(-3deg) rotateZ(-.4deg);filter:drop-shadow(18px 22px 18px rgba(24,35,59,.2));}
+    .survey-qr img{display:block;width:300px;height:300px;transform:translateZ(18px) rotateX(2deg) rotateY(-3deg) rotateZ(-.4deg);filter:drop-shadow(18px 22px 18px rgba(24,35,59,.2));}
 
     @media (max-width:700px){
       #stage{inset:0 0 112px 0;}
@@ -469,8 +469,8 @@
       const IS_TEAM_DOMAIN = location.hostname === 'team.varis.kr';
       const IS_DICE_DOMAIN = location.hostname === 'dice.varis.kr';
       const IS_SEMINA_DOMAIN = location.hostname === 'semina.varis.kr';
-      const IS_SAMPLE_40 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample40');
-      const SAMPLE_40_NAMES = Array.from({length:40},(_,i)=>'샘플 '+String(i+1).padStart(2,'0'));
+      const IS_SAMPLE_40 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample40'); const IS_SAMPLE_50 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample50'); const IS_SEMINA_SAMPLE = IS_SAMPLE_40 || IS_SAMPLE_50;
+      const SAMPLE_40_NAMES = Array.from({length:40},(_,i)=>'샘플 '+String(i+1).padStart(2,'0')); const SAMPLE_50_NAMES = Array.from({length:50},(_,i)=>'샘플 '+String(i+1).padStart(2,'0'));
       const IS_ORDER_DOMAIN = IS_DICE_DOMAIN;
       const IS_TALK_DOMAIN = ['talk.varis.kr','talkwith.varis.kr','team.varis.kr','dice.varis.kr','semina.varis.kr'].includes(location.hostname);
       const IS_GROUP_DISCUSSION = ['talkwith.varis.kr','team.varis.kr'].includes(location.hostname);
@@ -635,7 +635,7 @@
       };
       let syncQueue=Promise.resolve();
       function syncToSheets(event, reason='', archiveSnapshots=[]){
-        if(!SYNC_ENDPOINT) return Promise.resolve();
+        if(IS_SEMINA_SAMPLE || !SYNC_ENDPOINT) return Promise.resolve();
         const payload={source:location.hostname,projectKey:PROJECT_KEY,recordedAt:new Date().toISOString(),sessionId,event,reason,participants:participants.map(node=>({id:node.participantId,name:node.name,...(node.cohort?{cohort:node.cohort}:{}),...(node.email?{email:node.email}:{})})),activeHistory:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],archiveSnapshots,matchPresses,usedInterviewTopics,facilitatorCounts};
         setSyncStatus('저장 중');
         const send=async()=>{
@@ -670,7 +670,7 @@
           const currentRosterSignature=participants.map(item=>String(item.participantId||'')+'::'+String(item.name||'')).sort().join('|');
           const rosterChanged=remoteRosterSignature!==currentRosterSignature;
           if(IS_SEMINA_DOMAIN){
-            if(!IS_SAMPLE_40 && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants);
+            if(!IS_SEMINA_SAMPLE && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants);
           }else if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent){
             setNames(remoteParticipants);
           }
@@ -969,7 +969,7 @@
         if(IS_SEMINA_DOMAIN) requestAnimationFrame(layoutSeminaParticipants);
         participantCount.textContent=clean.length;
         namesInput.value=clean.map(person=>person.name).join('\n');
-        if(!IS_SAMPLE_40) writeJson(STORAGE_KEYS.participants,clean);
+        if(!IS_SEMINA_SAMPLE) writeJson(STORAGE_KEYS.participants,clean);
         matchHistory = new Set([...matchHistory].map(migrateRemotePairKey).filter(Boolean));
         emptyMessage.hidden=clean.length>0;
         updateHistoryUI();
@@ -1017,7 +1017,7 @@
         const {width,height}=bounds();
         const qrSize=width<700?276:348;
         const qrHalf=qrSize/2+34;
-        const cols=teamCount<=4?3:6;
+        if(IS_SEMINA_DOMAIN&&width>=900){const qrPanelW=Math.min(360,Math.max(320,width*.24));const gridLeft=qrPanelW+28;const gridWidth=width-gridLeft-24;const cols=width>=1400?5:4;const rows=Math.max(1,Math.ceil(teamCount/cols));const top=28,bottom=64;const cellW=gridWidth/cols,cellH=(height-top-bottom)/rows;return Array.from({length:teamCount},(_,i)=>({x:gridLeft+cellW*(i%cols+.5),y:top+cellH*(Math.floor(i/cols)+.5),cellW,cellH}));} const cols=teamCount<=4?3:6;
         const rows=teamCount<=4?2:Math.max(5,Math.ceil(teamCount/cols));
         const top=width<700?24:28;
         const bottom=width<700?72:64;
@@ -1479,7 +1479,7 @@
       const storedParticipantNames=Array.isArray(cleanedStoredParticipants) ? cleanedStoredParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean) : [];
       const legacyDiceSample=IS_ORDER_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
       localParticipantsWerePresent=Array.isArray(cleanedStoredParticipants) && cleanedStoredParticipants.length > 0 && !legacyDiceSample;
-      setNames(IS_SAMPLE_40 ? SAMPLE_40_NAMES : (localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES)));
+      setNames(IS_SAMPLE_40 ? SAMPLE_40_NAMES : IS_SAMPLE_50 ? SAMPLE_50_NAMES : (localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES)));
       participantsInitialized=true;
       updateHistoryUI();
       loadRemoteHistory();
