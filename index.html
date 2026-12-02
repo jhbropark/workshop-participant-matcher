@@ -1526,7 +1526,7 @@
       const storedParticipantNames=Array.isArray(cleanedStoredParticipants) ? cleanedStoredParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean) : [];
       const legacyDiceSample=IS_ORDER_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
       localParticipantsWerePresent=Array.isArray(cleanedStoredParticipants) && cleanedStoredParticipants.length > 0 && !legacyDiceSample;
-      setNames(IS_SAMPLE_40 ? SAMPLE_40_NAMES : IS_SAMPLE_50 ? SAMPLE_50_NAMES : (localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES)));
+      setNames(IS_SAMPLE_40 ? SAMPLE_40_NAMES : IS_SAMPLE_50 ? SAMPLE_50_NAMES : (localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : (IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN) ? [] : DEFAULT_NAMES)));
       participantsInitialized=true;
       updateHistoryUI();
       loadRemoteHistory();
