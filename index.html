@@ -468,6 +468,8 @@
       const IS_TEAM_DOMAIN = location.hostname === 'team.varis.kr';
       const IS_DICE_DOMAIN = location.hostname === 'dice.varis.kr';
       const IS_SEMINA_DOMAIN = location.hostname === 'semina.varis.kr';
+      const IS_SAMPLE_40 = IS_SEMINA_DOMAIN && new URLSearchParams(location.search).has('sample40');
+      const SAMPLE_40_NAMES = Array.from({length:40},(_,i)=>'샘플 '+String(i+1).padStart(2,'0'));
       const IS_ORDER_DOMAIN = IS_DICE_DOMAIN;
       const IS_TALK_DOMAIN = ['talk.varis.kr','talkwith.varis.kr','team.varis.kr','dice.varis.kr','semina.varis.kr'].includes(location.hostname);
       const IS_GROUP_DISCUSSION = ['talkwith.varis.kr','team.varis.kr'].includes(location.hostname);
@@ -667,7 +669,7 @@
           const currentRosterSignature=participants.map(item=>String(item.participantId||'')+'::'+String(item.name||'')).sort().join('|');
           const rosterChanged=remoteRosterSignature!==currentRosterSignature;
           if(IS_SEMINA_DOMAIN){
-            if(!legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants);
+            if(!IS_SAMPLE_40 && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants);
           }else if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent){
             setNames(remoteParticipants);
           }
@@ -956,7 +958,7 @@
         clean.forEach((person,idx)=>participants.push(createParticipant(person.name, shapeAssign[idx], idx, person.id, person)));
         participantCount.textContent=clean.length;
         namesInput.value=clean.map(person=>person.name).join('\n');
-        writeJson(STORAGE_KEYS.participants,clean);
+        if(!IS_SAMPLE_40) writeJson(STORAGE_KEYS.participants,clean);
         matchHistory = new Set([...matchHistory].map(migrateRemotePairKey).filter(Boolean));
         emptyMessage.hidden=clean.length>0;
         updateHistoryUI();
@@ -1423,7 +1425,7 @@
       const storedParticipantNames=Array.isArray(cleanedStoredParticipants) ? cleanedStoredParticipants.map(item=>typeof item==='string'?item:String(item?.name||'')).filter(Boolean) : [];
       const legacyDiceSample=IS_ORDER_DOMAIN && storedParticipantNames.length===DEFAULT_NAMES.length && DEFAULT_NAMES.every(name=>storedParticipantNames.includes(name));
       localParticipantsWerePresent=Array.isArray(cleanedStoredParticipants) && cleanedStoredParticipants.length > 0 && !legacyDiceSample;
-      setNames(localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES));
+      setNames(IS_SAMPLE_40 ? SAMPLE_40_NAMES : (localParticipantsWerePresent ? cleanedStoredParticipants : (IS_ORDER_DOMAIN ? DICE_DEFAULT_NAMES : IS_SEMINA_DOMAIN ? [] : DEFAULT_NAMES)));
       participantsInitialized=true;
       updateHistoryUI();
       loadRemoteHistory();
