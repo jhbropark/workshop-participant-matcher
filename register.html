@@ -9,7 +9,7 @@
 <style>
 :root{color-scheme:light;--ink:#17233b;--muted:#68738a;--line:#dbe1ea;--accent:#2e4372;--paper:#f7f8fb;}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#f7f8fb,#eef2f8);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);display:grid;place-items:center;padding:24px}.card{width:min(100%,520px);background:#fff;border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 18px 50px #26365318}h1{margin:0 0 10px;font-size:clamp(26px,6vw,38px);letter-spacing:-.04em}p{color:var(--muted);line-height:1.6;margin:0 0 24px}.brand{font-size:12px;letter-spacing:.18em;font-weight:700;color:var(--accent);margin-bottom:14px}.field{margin:18px 0}label{display:block;font-weight:700;margin-bottom:8px}input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font-size:16px;color:var(--ink);background:#fff}input:focus,select:focus{outline:3px solid #2e437222;border-color:var(--accent)}button{width:100%;height:54px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px}button:disabled{opacity:.55;cursor:wait}.note{font-size:12px;color:var(--muted);margin-top:16px}.status{margin-top:18px;padding:14px;border-radius:12px;background:var(--paper);color:var(--muted);display:none}.status.show{display:block}.status.ok{color:#176b45;background:#edf9f2}.status.error{color:#a33b35;background:#fff1f0}.back{display:inline-block;margin-top:22px;color:var(--accent);font-size:13px;text-decoration:none}
-.completion-card{display:grid;place-items:center;min-height:180px;text-align:center}.completion-message{margin:0;color:var(--ink);font-size:clamp(18px,4vw,24px);font-weight:700;line-height:1.7;letter-spacing:-.03em}</style>
+.completion-card{display:grid;place-items:center;min-height:180px;text-align:center}.completion-message{display:grid;gap:6px}.completion-message p{margin:0;color:var(--ink);font-size:clamp(9px,2vw,12px);font-weight:700;line-height:1.7;letter-spacing:-.03em}</style>
 </head>
 <body>
 <main class="card">
@@ -37,9 +37,17 @@ function showCompletion(name){
   document.body.innerHTML='';
   const main=document.createElement('main');
   main.className='card completion-card';
-  const message=document.createElement('p');
+  const message=document.createElement('div');
   message.className='completion-message';
-  message.textContent=name+'님, 참석 등록이 완료되었습니다. 이제 Semina 참여자로 등록되었습니다. 참석해주셔서 감사합니다!';
+  [
+    name+'님, 참석 등록이 완료되었습니다.',
+    '이제 Semina 참여자로 등록되었습니다.',
+    '참석해주셔서 감사합니다!'
+  ].forEach(sentence=>{
+    const paragraph=document.createElement('p');
+    paragraph.textContent=sentence;
+    message.appendChild(paragraph);
+  });
   main.appendChild(message);
   document.body.appendChild(main);
 }
