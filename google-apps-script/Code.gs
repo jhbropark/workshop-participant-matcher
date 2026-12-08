@@ -8,6 +8,10 @@ const PROJECTS = {
   'semina.varis.kr': 'semina-1on1',
   'seminawith.varis.kr': 'semina-group',
 };
+const REGISTRATION_CLOSED_AT = {
+  // SBS A&T Alumni Networking Day 종료 시각. 필요하면 다음 행사 종료 시각으로 변경합니다.
+  'semina.varis.kr': '2026-12-05T17:30:00+09:00',
+};
 const SYNC_TOKEN = 'talk-varis-sync-v1';
 const SHEETS = {
   sync: 'sync_log',
@@ -22,12 +26,24 @@ const SHEETS = {
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
+  const source = String(params.source || '');
+  const projectKey = String(params.projectKey || PROJECTS[source] || '');
+  if (params.action === 'registration_status') {
+    if (!isAllowedProject_(source, projectKey) || params.token !== SYNC_TOKEN) {
+      return json_({ ok: false, error: 'unauthorized' });
+    }
+    const closedAt = registrationClosedAt_(source, projectKey);
+    return json_({
+      ok: true,
+      source,
+      projectKey,
+      registrationOpen: !isRegistrationClosed_(closedAt),
+      registrationClosedAt: closedAt || null,
+    });
+  }
   if (params.action !== 'history') {
     return json_({ ok: true, service: 'VARIS Workshop Matching Sync' });
   }
-
-  const source = String(params.source || '');
-  const projectKey = String(params.projectKey || PROJECTS[source] || '');
   if (!isAllowedProject_(source, projectKey) || params.token !== SYNC_TOKEN) {
     return json_({ ok: false, error: 'unauthorized' });
   }
@@ -59,6 +75,11 @@ function doPost(e) {
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const recordedAt = payload.recordedAt || new Date().toISOString();
     if (action === 'register_participant') {
+      const closedAt = registrationClosedAt_(source, projectKey);
+      if (isRegistrationClosed_(closedAt)) {
+        const cleanup = cleanupClosedRegistration_(ss, source, projectKey, closedAt);
+        return json_({ ok: false, error: 'registration_closed', registrationClosedAt: closedAt, removedCount: cleanup.removedCount });
+      }
       const result = registerParticipant_(ss, source, projectKey, payload.participant || {});
       return json_({ ok: true, action, projectKey, participant: result.participant, participants: result.participants, alreadyRegistered: Boolean(result.alreadyRegistered) });
     }
@@ -166,6 +187,64 @@ function readPairHistory_(ss, source, projectKey) {
     });
   });
   return Object.keys(seen);
+}
+
+function registrationClosedAt_(source, projectKey) {
+  const raw = String(REGISTRATION_CLOSED_AT[source] || '').trim();
+  if (!raw || PROJECTS[source] !== projectKey) return '';
+  const parsed = new Date(raw);
+  return Number.isFinite(parsed.getTime()) ? parsed.toISOString() : '';
+}
+
+function isRegistrationClosed_(closedAt) {
+  if (!closedAt) return false;
+  const parsed = new Date(closedAt);
+  return Number.isFinite(parsed.getTime()) && Date.now() >= parsed.getTime();
+}
+
+function participantIdentity_(item) {
+  if (typeof item === 'string') return 'name:' + item.trim().toLowerCase();
+  const email = String(item && item.email || '').trim().toLowerCase();
+  if (email) return 'email:' + email;
+  const id = String(item && item.id || '').trim();
+  if (id) return 'id:' + id;
+  return 'name:' + String(item && item.name || '').trim().toLowerCase();
+}
+
+function cleanupClosedRegistration_(ss, source, projectKey, closedAt) {
+  const cutoffMs = new Date(closedAt).getTime();
+  if (!Number.isFinite(cutoffMs)) return { removedCount: 0 };
+  const sheet = ss.getSheetByName(SHEETS.participants);
+  if (!sheet || sheet.getLastRow() <= 1) return { removedCount: 0 };
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0].map(String);
+  const recordedAtIndex = headers.indexOf('recordedAt');
+  const sourceIndex = headers.indexOf('source');
+  const projectIndex = headers.indexOf('projectKey');
+  const jsonIndex = headers.indexOf('participantsJson');
+  let archivedParticipants = null;
+  for (let i = values.length - 1; i >= 1; i--) {
+    const row = values[i];
+    if (sourceIndex < 0 || projectIndex < 0 || jsonIndex < 0) continue;
+    if (String(row[sourceIndex] || '') !== source || String(row[projectIndex] || '') !== projectKey) continue;
+    const recordedAtMs = recordedAtIndex >= 0 ? new Date(String(row[recordedAtIndex] || '')).getTime() : NaN;
+    if (!Number.isFinite(recordedAtMs) || recordedAtMs > cutoffMs) continue;
+    try {
+      const parsed = JSON.parse(String(row[jsonIndex] || '[]'));
+      if (Array.isArray(parsed)) { archivedParticipants = parsed; break; }
+    } catch (error) {}
+  }
+  if (!Array.isArray(archivedParticipants)) return { removedCount: 0 };
+  const keep = new Set(archivedParticipants.map(participantIdentity_));
+  const current = readLatestParticipants_(ss, source, projectKey);
+  const participants = current.filter(item => keep.has(participantIdentity_(item)));
+  const removedCount = Math.max(0, current.length - participants.length);
+  if (!removedCount) return { removedCount: 0 };
+  const recordedAt = new Date().toISOString();
+  append_(ss, SHEETS.participants,
+    ['recordedAt','projectKey','source','sessionId','event','participantsJson','participantsText'],
+    [[recordedAt, projectKey, source, 'registration-cleanup-' + Date.now(), 'registration_cleanup', JSON.stringify(participants), participantNames_(participants).join(' | ') ]]);
+  return { removedCount, keptCount: participants.length };
 }
 
 function registerParticipant_(ss, source, projectKey, raw) {
