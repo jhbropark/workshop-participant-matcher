@@ -76,6 +76,21 @@ function showAlreadyRegistered(){
   main.appendChild(message);
   document.body.appendChild(main);
 }
+function showRegistrationClosed(){
+  document.title='등록 종료';
+  document.body.innerHTML='';
+  const main=document.createElement('main');
+  main.className='card completion-card';
+  const message=document.createElement('div');
+  message.className='completion-message';
+  ['참석 등록이 종료되었습니다.','기존 참석자 기록은 보관되었습니다.','감사합니다!'].forEach(sentence=>{
+    const paragraph=document.createElement('p');
+    paragraph.textContent=sentence;
+    message.appendChild(paragraph);
+  });
+  main.appendChild(message);
+  document.body.appendChild(main);
+}
 const completedName=localStorage.getItem(COMPLETE_KEY);
 const duplicateRegistration=localStorage.getItem(DUPLICATE_KEY);
 if(duplicateRegistration){
@@ -83,7 +98,21 @@ if(duplicateRegistration){
 }else if(completedName){
   showCompletion(completedName);
 }else{
-  form.addEventListener('submit',async(event)=>{
+  async function checkRegistrationStatus(){
+    try{
+      const query=new URLSearchParams({action:'registration_status',source:SERVICE_SOURCE,projectKey:SERVICE_PROJECT,t:String(Date.now())});
+      const response=await fetch('/api/sync?'+query.toString(),{cache:'no-store'});
+      const data=await response.json().catch(()=>null);
+      if(data?.ok && data.registrationOpen===false){
+        showRegistrationClosed();
+        return false;
+      }
+    }catch(error){}
+    return true;
+  }
+  checkRegistrationStatus().then(isOpen=>{
+    if(!isOpen) return;
+    form.addEventListener('submit',async(event)=>{
     event.preventDefault();
     const formData=new FormData(form);
     const payload={action:'register_participant',source:SERVICE_SOURCE,projectKey:SERVICE_PROJECT,participant:{name:String(formData.get('name')||'').trim(),cohort:String(formData.get('cohort')||'').trim(),email:String(formData.get('email')||'').trim().toLowerCase()}};
@@ -93,6 +122,10 @@ if(duplicateRegistration){
     try{
       const response=await fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const data=await response.json().catch(()=>null);
+      if(data?.error==='registration_closed'){
+        showRegistrationClosed();
+        return;
+      }
       if(!response.ok||!data?.ok) throw new Error(data?.error||'register_failed');
       if(data.alreadyRegistered){
         localStorage.setItem(DUPLICATE_KEY,'1');
@@ -106,6 +139,7 @@ if(duplicateRegistration){
       button.disabled=false;
       button.textContent='참석 등록하기';
     }
+    });
   });
 }
 </script>
