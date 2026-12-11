@@ -741,7 +741,8 @@
               writeJson(STORAGE_KEYS.facilitatorCounts,facilitatorCounts);
             }
             if(Array.isArray(data.waitingHistory)){
-              waitingHistory=new Set(data.waitingHistory.filter(value=>typeof value==='string' && value));
+              const remoteWaitingHistory=data.waitingHistory.filter(value=>typeof value==='string' && value);
+              waitingHistory=new Set([...waitingHistory,...remoteWaitingHistory]);
               writeJson(STORAGE_KEYS.waitingHistory,[...waitingHistory]);
             }
             writeJson(STORAGE_KEYS.activeHistory,[...matchHistory]);
@@ -1489,9 +1490,8 @@
         matchPresses=0;
         usedInterviewTopics=[];
         facilitatorCounts={};
-        waitingHistory.clear();
+        // 세션만 초기화하고, 전날 대기자 이력은 다음 라운드에서도 유지합니다.
         currentWaitingParticipant=null;
-        writeJson(STORAGE_KEYS.waitingHistory,[]);
         rotateSessionId();
         writeJson(STORAGE_KEYS.activeHistory,IS_ORDER_DOMAIN ? presentationOrders : []);
         writeJson(STORAGE_KEYS.matchPresses,0);
