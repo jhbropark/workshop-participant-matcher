@@ -22,6 +22,7 @@ const SHEETS = {
   pairs: 'pair_history',
   participants: 'project_participants',
   facilitators: 'facilitator_history',
+  waiting: 'waiting_history',
 };
 
 function doGet(e) {
@@ -53,7 +54,8 @@ function doGet(e) {
     const pairs = readPairHistory_(ss, source, projectKey);
     const participants = readLatestParticipants_(ss, source, projectKey);
     const facilitatorCounts = readLatestFacilitatorCounts_(ss, source, projectKey);
-    return json_({ ok: true, source, projectKey, pairs: pairs, participants: participants, facilitatorCounts: facilitatorCounts, count: pairs.length });
+    const waitingHistory = readLatestWaitingHistory_(ss, source, projectKey);
+    return json_({ ok: true, source, projectKey, pairs: pairs, participants: participants, facilitatorCounts: facilitatorCounts, waitingHistory: waitingHistory, count: pairs.length });
   } catch (error) {
     return json_({ ok: false, error: String(error) });
   }
@@ -92,6 +94,8 @@ function doPost(e) {
     const topics = Array.isArray(payload.usedInterviewTopics) ? payload.usedInterviewTopics : [];
     const participants = Array.isArray(payload.participants) ? payload.participants : [];
     const facilitatorCounts = payload.facilitatorCounts && typeof payload.facilitatorCounts === 'object' && !Array.isArray(payload.facilitatorCounts) ? payload.facilitatorCounts : {};
+    const waitingHistory = Array.isArray(payload.waitingHistory) ? payload.waitingHistory.filter(value => typeof value === 'string' && value).slice(-200) : [];
+    const waitingParticipant = payload.waitingParticipant && typeof payload.waitingParticipant === 'object' ? payload.waitingParticipant : null;
     const participantText = participantNames_(participants).join(' | ');
 
     if (participants.length) {
@@ -116,6 +120,12 @@ function doPost(e) {
     append_(ss, SHEETS.active,
       ['recordedAt','sessionId','pairKey','participants','event','reason','source','projectKey'],
       (activeHistory.length ? activeHistory : ['']).map(pairKey => [recordedAt, sessionId, String(pairKey), participantText, event, reason, source, projectKey]));
+
+    if (event === 'active_history' && waitingParticipant) {
+      append_(ss, SHEETS.waiting,
+        ['recordedAt','projectKey','source','sessionId','event','participantId','participantName','participantKey','waitingHistoryJson'],
+        [[recordedAt, projectKey, source, sessionId, event, String(waitingParticipant.id || ''), String(waitingParticipant.name || ''), String(waitingParticipant.key || ''), JSON.stringify(waitingHistory)]]);
+    }
 
     append_(ss, SHEETS.presses,
       ['recordedAt','sessionId','matchPresses','event','reason','source','projectKey'],
@@ -337,6 +347,27 @@ function readLatestParticipants_(ss, source, projectKey) {
 
 function participantNames_(participants) {
   return (Array.isArray(participants) ? participants : []).map(item => typeof item === 'string' ? item.trim() : String(item && item.name || '').trim()).filter(Boolean).slice(0, 40);
+}
+
+function readLatestWaitingHistory_(ss, source, projectKey) {
+  const sheet = ss.getSheetByName(SHEETS.waiting);
+  if (!sheet || sheet.getLastRow() <= 1) return [];
+  const values = sheet.getDataRange().getValues();
+  const headers = values[0].map(String);
+  const sourceIndex = headers.indexOf('source');
+  const projectIndex = headers.indexOf('projectKey');
+  const historyIndex = headers.indexOf('waitingHistoryJson');
+  for (let i = values.length - 1; i >= 1; i--) {
+    const row = values[i];
+    const rowSource = sourceIndex >= 0 ? String(row[sourceIndex] || '') : '';
+    const rowProject = projectIndex >= 0 ? String(row[projectIndex] || '') : '';
+    if (rowSource !== source || rowProject !== projectKey || historyIndex < 0) continue;
+    try {
+      const parsed = JSON.parse(String(row[historyIndex] || '[]'));
+      if (Array.isArray(parsed)) return parsed.filter(value => typeof value === 'string' && value).slice(-200);
+    } catch (error) {}
+  }
+  return [];
 }
 
 function readLatestFacilitatorCounts_(ss, source, projectKey) {
