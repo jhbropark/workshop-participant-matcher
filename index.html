@@ -1479,6 +1479,7 @@
         facilitatorCounts={};
         waitingHistory.clear();
         currentWaitingParticipant=null;
+        writeJson(STORAGE_KEYS.waitingHistory,[]);
         rotateSessionId();
         writeJson(STORAGE_KEYS.activeHistory,IS_ORDER_DOMAIN ? presentationOrders : []);
         writeJson(STORAGE_KEYS.matchPresses,0);
