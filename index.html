@@ -620,6 +620,7 @@
         const name=String(node?.name||'').trim().toLowerCase();
         return email ? 'email:'+email : 'name:'+name;
       };
+      const stablePairKey = (a,b) => [a,b].sort((left,right)=>stableParticipantKey(left).localeCompare(stableParticipantKey(right))).map(stableParticipantKey).join(' | ');
       const chooseWaitingNode = candidates => {
         if(!candidates.length) return null;
         const unseen=candidates.filter(node=>!waitingHistory.has(stableParticipantKey(node)));
@@ -630,16 +631,27 @@
         writeJson(STORAGE_KEYS.waitingHistory,[...waitingHistory]);
         return waitingNode;
       };
-      const pairKey = (a,b) => [a,b].sort((left,right)=>left.participantId.localeCompare(right.participantId)).map(participantPart).join(' | ');
+      const pairKey = (a,b) => stablePairKey(a,b);
       const legacyPairKey = (a,b) => [a.name,b.name].sort().join(' | ');
       const migrateRemotePairKey = value => {
         if(typeof value !== 'string' || !value) return null;
-        if(value.includes('::')) return value;
-        const names = value.split(' | ').map(name=>name.trim());
-        if(names.length !== 2) return null;
-        const first = participants.find(node=>node.name === names[0]);
-        const second = participants.find(node=>node.name === names[1] && node !== first);
-        return first && second ? pairKey(first,second) : null;
+        const parts = value.split(' | ').map(part=>part.trim()).filter(Boolean);
+        if(parts.length !== 2) return null;
+        const resolvePart = part => {
+          const oldSep=part.indexOf('::');
+          const oldId=oldSep>=0 ? part.slice(0,oldSep).trim() : '';
+          const rawName=oldSep>=0 ? part.slice(oldSep+2).trim() : part;
+          const stableKey=/^(email|name):/.test(part) ? part.toLowerCase() : '';
+          return participants.find(node=>stableKey && stableParticipantKey(node)===stableKey)
+            || participants.find(node=>oldId && node.participantId===oldId)
+            || participants.find(node=>node.name===rawName);
+        };
+        const first=resolvePart(parts[0]);
+        const second=resolvePart(parts[1]);
+        if(first && second && first!==second) return stablePairKey(first,second);
+        if(parts.every(part=>/^(email|name):/.test(part))) return parts.map(part=>part.toLowerCase()).sort().join(' | ');
+        const fallback=parts.map(part=>{const sep=part.indexOf('::'); return (sep>=0?part.slice(sep+2):part).trim().toLowerCase();});
+        return fallback[0] && fallback[1] && fallback[0]!==fallback[1] ? fallback.map(name=>'name:'+name).sort().join(' | ') : null;
       };
       const random = (min,max) => Math.random()*(max-min)+min;
       const shuffle = (list) => { const copy=[...list]; for(let i=copy.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [copy[i],copy[j]]=[copy[j],copy[i]];} return copy; };
