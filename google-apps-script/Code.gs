@@ -121,10 +121,10 @@ function doPost(e) {
       ['recordedAt','sessionId','pairKey','participants','event','reason','source','projectKey'],
       (activeHistory.length ? activeHistory : ['']).map(pairKey => [recordedAt, sessionId, String(pairKey), participantText, event, reason, source, projectKey]));
 
-    if (event === 'active_history' && waitingParticipant) {
+    if (event === 'active_history' || event === 'session_reset') {
       append_(ss, SHEETS.waiting,
         ['recordedAt','projectKey','source','sessionId','event','participantId','participantName','participantKey','waitingHistoryJson'],
-        [[recordedAt, projectKey, source, sessionId, event, String(waitingParticipant.id || ''), String(waitingParticipant.name || ''), String(waitingParticipant.key || ''), JSON.stringify(waitingHistory)]]);
+        [[recordedAt, projectKey, source, sessionId, event, String(waitingParticipant && waitingParticipant.id || ''), String(waitingParticipant && waitingParticipant.name || ''), String(waitingParticipant && waitingParticipant.key || ''), JSON.stringify(waitingHistory)]]);
     }
 
     append_(ss, SHEETS.presses,
