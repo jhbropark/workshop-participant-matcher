@@ -516,6 +516,7 @@
         interviewTopics: STORAGE_PREFIX + '-interview-topics-v3',
         participants: STORAGE_PREFIX + '-participants-v3',
         facilitatorCounts: STORAGE_PREFIX + '-facilitator-counts-v3',
+        waitingHistory: STORAGE_PREFIX + '-waiting-history-v1',
         sessionId: STORAGE_PREFIX + '-session-v3'
       };
       const LEGACY_KEYS = {
@@ -602,6 +603,8 @@
       let facilitatorCounts = readJson(STORAGE_KEYS.facilitatorCounts,{});
       if(!facilitatorCounts || typeof facilitatorCounts !== 'object' || Array.isArray(facilitatorCounts)) facilitatorCounts={};
       facilitatorCounts = Object.fromEntries(Object.entries(facilitatorCounts).filter(([id,count])=>Number.isFinite(Number(count)) && Number(count)>=0).map(([id,count])=>[id,Number(count)]));
+      let waitingHistory = new Set((Array.isArray(readJson(STORAGE_KEYS.waitingHistory,[])) ? readJson(STORAGE_KEYS.waitingHistory,[]) : []).filter(value=>typeof value==='string' && value));
+      let currentWaitingParticipant = null;
       let sessionId = localStorage.getItem(STORAGE_KEYS.sessionId) || makeSessionId();
       try { localStorage.setItem(STORAGE_KEYS.sessionId, sessionId); } catch(e) {}
 
@@ -612,6 +615,21 @@
       };
       const saveHistory = (reason='active_history_updated') => { writeJson(STORAGE_KEYS.activeHistory,[...matchHistory]); updateHistoryUI(); syncToSheets('active_history',reason); };
       const participantPart = node => `${node.participantId}::${node.name}`;
+      const stableParticipantKey = node => {
+        const email=String(node?.email||'').trim().toLowerCase();
+        const name=String(node?.name||'').trim().toLowerCase();
+        return email ? 'email:'+email : 'name:'+name;
+      };
+      const chooseWaitingNode = candidates => {
+        if(!candidates.length) return null;
+        const unseen=candidates.filter(node=>!waitingHistory.has(stableParticipantKey(node)));
+        if(!unseen.length) waitingHistory.clear();
+        const pool=unseen.length ? unseen : candidates;
+        const waitingNode=pool[0] || null;
+        if(waitingNode) waitingHistory.add(stableParticipantKey(waitingNode));
+        writeJson(STORAGE_KEYS.waitingHistory,[...waitingHistory]);
+        return waitingNode;
+      };
       const pairKey = (a,b) => [a,b].sort((left,right)=>left.participantId.localeCompare(right.participantId)).map(participantPart).join(' | ');
       const legacyPairKey = (a,b) => [a.name,b.name].sort().join(' | ');
       const migrateRemotePairKey = value => {
@@ -653,7 +671,7 @@
       let syncQueue=Promise.resolve();
       function syncToSheets(event, reason='', archiveSnapshots=[]){
         if(IS_SEMINA_SAMPLE || !SYNC_ENDPOINT) return Promise.resolve();
-        const payload={source:location.hostname,projectKey:PROJECT_KEY,recordedAt:new Date().toISOString(),sessionId,event,reason,participants:participants.map(node=>({id:node.participantId,name:node.name,...(node.cohort?{cohort:node.cohort}:{}),...(node.email?{email:node.email}:{})})),activeHistory:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],archiveSnapshots,matchPresses,usedInterviewTopics,facilitatorCounts};
+        const payload={source:location.hostname,projectKey:PROJECT_KEY,recordedAt:new Date().toISOString(),sessionId,event,reason,participants:participants.map(node=>({id:node.participantId,name:node.name,...(node.cohort?{cohort:node.cohort}:{}),...(node.email?{email:node.email}:{})})),activeHistory:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],archiveSnapshots,matchPresses,usedInterviewTopics,facilitatorCounts,waitingParticipant:currentWaitingParticipant,waitingHistory:[...waitingHistory]};
         setSyncStatus('저장 중');
         const send=async()=>{
           try {
@@ -709,6 +727,10 @@
             if(data.facilitatorCounts && typeof data.facilitatorCounts==='object' && Object.keys(facilitatorCounts).length===0){
               facilitatorCounts=Object.fromEntries(Object.entries(data.facilitatorCounts).filter(([id,count])=>Number.isFinite(Number(count)) && Number(count)>=0).map(([id,count])=>[id,Number(count)]));
               writeJson(STORAGE_KEYS.facilitatorCounts,facilitatorCounts);
+            }
+            if(Array.isArray(data.waitingHistory)){
+              waitingHistory=new Set(data.waitingHistory.filter(value=>typeof value==='string' && value));
+              writeJson(STORAGE_KEYS.waitingHistory,[...waitingHistory]);
             }
             writeJson(STORAGE_KEYS.activeHistory,[...matchHistory]);
             historyReady=true;
@@ -1174,7 +1196,8 @@
         if(!IS_SEMINA_DOMAIN) showInterviewTopic(nextInterviewTopic());
         const shuffledAll=shuffle(participants);
         const hasWaiting=participants.length%2===1;
-        const waitingNode=hasWaiting?shuffledAll[shuffledAll.length-1]:null;
+        const waitingNode=hasWaiting?chooseWaitingNode(shuffledAll):null;
+        currentWaitingParticipant=waitingNode ? {id:waitingNode.participantId,name:waitingNode.name,key:stableParticipantKey(waitingNode)} : null;
         const pairingPool=hasWaiting?participants.filter(person=>person!==waitingNode):participants;
         const {teams}=findPairTeams(pairingPool);
 
@@ -1446,7 +1469,7 @@
 
       function archiveAndResetState(){
         const previousSessionId=sessionId;
-        const snapshot={archiveId:`archive-${Date.now()}`,archivedAt:new Date().toISOString(),sessionId:previousSessionId,participants:participants.map(node=>({id:node.participantId,name:node.name})),history:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],matchPresses,topics:[...usedInterviewTopics],facilitatorCounts:{...facilitatorCounts},reason:'manual_reset'};
+        const snapshot={archiveId:`archive-${Date.now()}`,archivedAt:new Date().toISOString(),sessionId:previousSessionId,participants:participants.map(node=>({id:node.participantId,name:node.name})),history:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],matchPresses,topics:[...usedInterviewTopics],facilitatorCounts:{...facilitatorCounts},waitingHistory:[...waitingHistory],waitingParticipant:currentWaitingParticipant,reason:'manual_reset'};
         historyArchive=[...historyArchive,snapshot].slice(-200);
         writeJson(STORAGE_KEYS.archiveHistory,historyArchive);
         matchHistory.clear();
@@ -1454,6 +1477,8 @@
         matchPresses=0;
         usedInterviewTopics=[];
         facilitatorCounts={};
+        waitingHistory.clear();
+        currentWaitingParticipant=null;
         rotateSessionId();
         writeJson(STORAGE_KEYS.activeHistory,IS_ORDER_DOMAIN ? presentationOrders : []);
         writeJson(STORAGE_KEYS.matchPresses,0);
@@ -1465,6 +1490,7 @@
       }
 
       function releaseParticipants(){
+        currentWaitingParticipant=null;
         hideInterviewTopic();
         resetPresentationTimer();
         if(IS_ORDER_DOMAIN){ currentPresentationOrder=[]; floatingLayer.style.visibility='visible'; }
@@ -1533,4 +1559,3 @@
   </script>
 </body>
 </html>
-
