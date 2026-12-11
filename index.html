@@ -1126,7 +1126,7 @@
       function findTeams(participantNodes, groupSizes){
         if(participantNodes.length<2 || !groupSizes.length) return {teams:[], score:0};
         let bestTeams=null; let bestScore=Infinity;
-        for(let attempt=0; attempt<600; attempt++){
+        for(let attempt=0; attempt<1200; attempt++){
           const shuffled=shuffle(participantNodes);
           const teams=[]; let cursor=0; let score=0;
           groupSizes.forEach(size=>{
@@ -1154,7 +1154,7 @@
           const deadStates=new Set();
           const searchFresh=(remaining,teams)=>{
             if(!remaining.length) return teams;
-            if(++explored>50000) return null;
+            if(++explored>300000) return null;
             const state=remaining.map(node=>node.name).sort().join('\u0001');
             if(deadStates.has(state)) return null;
             const first=remaining[0];
@@ -1185,10 +1185,10 @@
 
         // 모든 신규 조합을 소진하면, 동일 기수는 최대한 피하면서 반복을 최소화한다.
         let bestTeams=null; let bestScore=Infinity;
-        for(let attempt=0;attempt<600;attempt++){
+        for(let attempt=0;attempt<1200;attempt++){
           const shuffled=shuffle(participantNodes); const teams=[];
           for(let i=0;i<Math.floor(shuffled.length/2);i++){ teams.push([shuffled[i*2],shuffled[i*2+1]]); }
-          const score=teams.reduce((acc,pair)=>acc+(sameCohortPair(pair[0],pair[1])?1000:0)+(matchHistory.has(pairKey(pair[0],pair[1]))?1:0),0);
+          const score=teams.reduce((acc,pair)=>acc+(matchHistory.has(pairKey(pair[0],pair[1]))?1000:0)+(sameCohortPair(pair[0],pair[1])?1:0),0);
           if(score<bestScore){ bestScore=score; bestTeams=teams; }
         }
         return {teams:bestTeams||[],score:bestScore};
