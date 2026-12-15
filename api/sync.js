@@ -9,7 +9,8 @@ const PROJECTS = {
   'seminawith.varis.kr': 'semina-group',
 };
 
-const endpoint = () => process.env.VARIS_SYNC_ENDPOINT;
+const DEFAULT_SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwjNRZko1ytM-p1bKxKOxlaeKyRfihhSxHoZt2zR1ROQ-dt3L22KM8mxrMFB9GfGvDbQw/exec';
+const endpoint = () => DEFAULT_SYNC_ENDPOINT;
 const token = () => process.env.VARIS_SYNC_TOKEN;
 
 function getBody(req) {
