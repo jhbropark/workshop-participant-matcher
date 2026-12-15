@@ -10,10 +10,9 @@ const PROJECTS = {
   'semina.varis.kr': 'semina-1on1',
   'seminawith.varis.kr': 'semina-group',
 };
-const REGISTRATION_CLOSED_AT = {
-  // SBS A&T Alumni Networking Day 종료 시각. 필요하면 다음 행사 종료 시각으로 변경합니다.
-  'semina.varis.kr': '2026-12-05T17:30:00+09:00',
-};
+// 기본값은 항상 등록 가능 상태입니다.
+// 명시적으로 종료해야 할 때만 source별 종료 시각을 추가합니다.
+const REGISTRATION_CLOSED_AT = {};
 const SYNC_TOKEN = 'talk-varis-sync-v1';
 const SHEETS = {
   sync: 'sync_log',

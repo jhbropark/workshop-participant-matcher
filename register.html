@@ -55,13 +55,14 @@ function showCompletion(name){
   main.className='card completion-card';
   const message=document.createElement('div');
   message.className='completion-message';
-  [name+'님, 참석 등록이 완료되었습니다.','이제 '+SERVICE_NAME+' 참여자로 등록되었습니다.','참석해주셔서 감사합니다!'].forEach(sentence=>{
+  [name+'님, 참석 등록이 완료되었습니다.','이제 '+SERVICE_NAME+' 참여자로 등록되었습니다.','매칭 화면으로 이동합니다.'].forEach(sentence=>{
     const paragraph=document.createElement('p');
     paragraph.textContent=sentence;
     message.appendChild(paragraph);
   });
   main.appendChild(message);
   document.body.appendChild(main);
+  window.setTimeout(()=>location.replace('/'),1000);
 }
 function showAlreadyRegistered(){
   document.title='이미 등록됨';
