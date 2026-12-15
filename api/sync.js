@@ -1,5 +1,7 @@
 const PROJECTS = {
   'talk.varis.kr': 'talk-1on1',
+  '1on1.varis.kr': 'talk-1on1',
+  'workshop-1on1-matcher.vercel.app': 'talk-1on1',
   'talkwith.varis.kr': 'talk-group',
   'team.varis.kr': 'team-group',
   'dice.varis.kr': 'dice-1on1',
