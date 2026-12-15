@@ -9,7 +9,7 @@ const PROJECTS = {
   'seminawith.varis.kr': 'semina-group',
 };
 
-const DEFAULT_SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwjNRZko1ytM-p1bKxKOxlaeKyRfihhSxHoZt2zR1ROQ-dt3L22KM8mxrMFB9GfGvDbQw/exec';
+const DEFAULT_SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwOfogqkFhggQEf0hetsjf5v4_-JlWOlV_yKGvqsUuv7ZMtR-6e88xWTf73zzHIPvax/exec';
 const endpoint = () => DEFAULT_SYNC_ENDPOINT;
 const token = () => process.env.VARIS_SYNC_TOKEN;
 

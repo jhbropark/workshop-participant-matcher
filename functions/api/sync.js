@@ -1,3 +1,5 @@
+const DEFAULT_SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwOfogqkFhggQEf0hetsjf5v4_-JlWOlV_yKGvqsUuv7ZMtR-6e88xWTf73zzHIPvax/exec';
+
 const PROJECTS = {
   'talk.varis.kr': 'talk-1on1',
   'talkwith.varis.kr': 'talk-group',
@@ -24,7 +26,7 @@ function jsonResponse(payload, status = 200) {
 
 export async function onRequest(context) {
   const { request, env } = context;
-  const upstreamEndpoint = env.VARIS_SYNC_ENDPOINT;
+  const upstreamEndpoint = DEFAULT_SYNC_ENDPOINT;
   const upstreamToken = env.VARIS_SYNC_TOKEN;
   if (!upstreamEndpoint || !upstreamToken) {
     return jsonResponse({ ok: false, error: 'sync_proxy_not_configured' }, 500);
