@@ -1,7 +1,9 @@
 const SPREADSHEET_ID = '1K9WbtUH3S-IsgXPeLDLhnN0yDyruh1ksfz7RicAfNb8';
-const ALLOWED_SOURCES = ['talk.varis.kr', 'talkwith.varis.kr', 'team.varis.kr', 'dice.varis.kr', 'semina.varis.kr', 'seminawith.varis.kr'];
+const ALLOWED_SOURCES = ['talk.varis.kr', '1on1.varis.kr', 'workshop-1on1-matcher.vercel.app', 'talkwith.varis.kr', 'team.varis.kr', 'dice.varis.kr', 'semina.varis.kr', 'seminawith.varis.kr'];
 const PROJECTS = {
   'talk.varis.kr': 'talk-1on1',
+  '1on1.varis.kr': 'talk-1on1',
+  'workshop-1on1-matcher.vercel.app': 'talk-1on1',
   'talkwith.varis.kr': 'talk-group',
   'team.varis.kr': 'team-group',
   'dice.varis.kr': 'dice-1on1',
