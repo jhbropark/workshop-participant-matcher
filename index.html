@@ -531,6 +531,7 @@
         sessionV2: 'talk-match-session-v2'
       };
       const SYNC_ENDPOINT = '/api/sync';
+      const SYNC_WRITE_TIMEOUT_MS = 30000;
 
       const readJson = (key, fallback) => { try { const raw = localStorage.getItem(key); return raw === null ? fallback : JSON.parse(raw); } catch(e) { return fallback; } };
       const writeJson = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch(e) { return false; } };
@@ -687,7 +688,7 @@
         setSyncStatus('저장 중');
         const send=async()=>{
           try {
-            const response=await fetchWithTimeout(SYNC_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},8000);
+            const response=await fetchWithTimeout(SYNC_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},SYNC_WRITE_TIMEOUT_MS);
             const data=await response.json().catch(()=>null);
             if(!response.ok || !data?.ok) throw new Error(data?.error || `sync_http_${response.status}`);
             setSyncStatus('저장됨');
@@ -717,9 +718,9 @@
           const currentRosterSignature=participants.map(item=>String(item.participantId||'')+'::'+String(item.name||'')).sort().join('|');
           const rosterChanged=remoteRosterSignature!==currentRosterSignature;
           if(IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN){
-            if(!IS_SEMINA_SAMPLE && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants);
+            if(!IS_SEMINA_SAMPLE && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants,{sync:false});
           }else if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent){
-            setNames(remoteParticipants);
+            setNames(remoteParticipants,{sync:false});
           }
           if(IS_ORDER_DOMAIN){
             data.pairs.filter(pair=>typeof pair==='string' && pair.startsWith('order::')).forEach(order=>{ if(!presentationOrders.includes(order)) presentationOrders.push(order); });
@@ -1012,7 +1013,7 @@
         else { const shuffled=shuffle(SHAPES); return names.map((_,i)=>shuffled[i % shuffled.length]); }
       }
 
-      function setNames(names){
+      function setNames(names, options={}){
         hideInterviewTopic();
         floatingLayer.innerHTML=''; teamLayer.innerHTML=''; participants=[]; mode='float'; updateModeUI();
         const clean=normalizeParticipantRoster(names);
@@ -1025,7 +1026,7 @@
         matchHistory = new Set([...matchHistory].map(migrateRemotePairKey).filter(Boolean));
         emptyMessage.hidden=clean.length>0;
         updateHistoryUI();
-        if(participantsInitialized) syncToSheets('participants_updated','participants_updated');
+        if(participantsInitialized && options.sync !== false) syncToSheets('participants_updated','participants_updated');
       }
 
       function getSeminaParticipantPositions(count){
