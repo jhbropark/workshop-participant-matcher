@@ -24,7 +24,194 @@ const SHEETS = {
   participants: 'project_participants',
   facilitators: 'facilitator_history',
   waiting: 'waiting_history',
+  aggregatePairs: 'history_aggregate_pairs',
+  aggregateState: 'history_aggregate_state',
 };
+
+const HISTORY_CACHE_TTL_SECONDS = 30;
+const HISTORY_AGGREGATE_VERSION = 'v1';
+
+function historyCacheKey_(source, projectKey) {
+  return 'history:' + HISTORY_AGGREGATE_VERSION + ':' + source + ':' + projectKey;
+}
+
+function normalizeParticipantSnapshot_(source, participants) {
+  const normalized = (Array.isArray(participants) ? participants : []).map(item => {
+    if (typeof item === 'string') return item.trim();
+    if (!item || typeof item !== 'object' || !String(item.name || '').trim()) return null;
+    return {
+      id: String(item.id || ''),
+      name: String(item.name || '').trim(),
+      cohort: String(item.cohort || '').trim(),
+      email: String(item.email || '').trim().toLowerCase(),
+    };
+  }).filter(Boolean).slice(0, 40);
+  return stripLegacySeminaSample_(source, normalized);
+}
+
+function normalizeHistorySnapshot_(snapshot, source) {
+  const data = snapshot && typeof snapshot === 'object' ? snapshot : {};
+  const pairs = Array.isArray(data.pairs) ? Array.from(new Set(data.pairs.map(String).filter(Boolean))) : [];
+  const facilitatorCounts = data.facilitatorCounts && typeof data.facilitatorCounts === 'object' && !Array.isArray(data.facilitatorCounts) ? data.facilitatorCounts : {};
+  const waitingHistory = Array.isArray(data.waitingHistory) ? data.waitingHistory.filter(value => typeof value === 'string' && value).slice(-200) : [];
+  return {
+    pairs,
+    participants: normalizeParticipantSnapshot_(source, data.participants),
+    facilitatorCounts,
+    waitingHistory,
+  };
+}
+
+function historyResponse_(source, projectKey, snapshot) {
+  const normalized = normalizeHistorySnapshot_(snapshot, source);
+  return json_({ ok: true, source, projectKey, pairs: normalized.pairs, participants: normalized.participants, facilitatorCounts: normalized.facilitatorCounts, waitingHistory: normalized.waitingHistory, count: normalized.pairs.length });
+}
+
+function readHistoryCache_(source, projectKey) {
+  try {
+    const raw = CacheService.getScriptCache().get(historyCacheKey_(source, projectKey));
+    return raw ? normalizeHistorySnapshot_(JSON.parse(raw), source) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeHistoryCache_(source, projectKey, snapshot) {
+  try {
+    CacheService.getScriptCache().put(historyCacheKey_(source, projectKey), JSON.stringify(normalizeHistorySnapshot_(snapshot, source)), HISTORY_CACHE_TTL_SECONDS);
+  } catch (error) {}
+}
+
+function ensureHistorySheet_(ss, sheetName, headers) {
+  const sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+  if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  return sheet;
+}
+
+function readHistoryAggregate_(ss, source, projectKey) {
+  const pairSheet = ss.getSheetByName(SHEETS.aggregatePairs);
+  const stateSheet = ss.getSheetByName(SHEETS.aggregateState);
+  let found = false;
+  const pairs = [];
+  if (pairSheet && pairSheet.getLastRow() > 1) {
+    const values = pairSheet.getDataRange().getValues();
+    const headers = values[0].map(String);
+    const sourceIndex = headers.indexOf('source');
+    const projectIndex = headers.indexOf('projectKey');
+    const pairIndex = headers.indexOf('pairKey');
+    values.slice(1).forEach(row => {
+      if (sourceIndex < 0 || projectIndex < 0 || pairIndex < 0) return;
+      if (String(row[sourceIndex] || '') !== source || String(row[projectIndex] || '') !== projectKey) return;
+      const pair = String(row[pairIndex] || '');
+      if (pair) { pairs.push(pair); found = true; }
+    });
+  }
+  let participants = [];
+  let facilitatorCounts = {};
+  let waitingHistory = [];
+  if (stateSheet && stateSheet.getLastRow() > 1) {
+    const values = stateSheet.getDataRange().getValues();
+    const headers = values[0].map(String);
+    const sourceIndex = headers.indexOf('source');
+    const projectIndex = headers.indexOf('projectKey');
+    const participantsIndex = headers.indexOf('participantsJson');
+    const facilitatorIndex = headers.indexOf('facilitatorCountsJson');
+    const waitingIndex = headers.indexOf('waitingHistoryJson');
+    for (let i = values.length - 1; i >= 1; i--) {
+      const row = values[i];
+      if (sourceIndex < 0 || projectIndex < 0 || String(row[sourceIndex] || '') !== source || String(row[projectIndex] || '') !== projectKey) continue;
+      found = true;
+      try { participants = participantsIndex >= 0 ? JSON.parse(String(row[participantsIndex] || '[]')) : []; } catch (error) { participants = []; }
+      try { facilitatorCounts = facilitatorIndex >= 0 ? JSON.parse(String(row[facilitatorIndex] || '{}')) : {}; } catch (error) { facilitatorCounts = {}; }
+      try { waitingHistory = waitingIndex >= 0 ? JSON.parse(String(row[waitingIndex] || '[]')) : []; } catch (error) { waitingHistory = []; }
+      break;
+    }
+  }
+  return found ? normalizeHistorySnapshot_({ pairs, participants, facilitatorCounts, waitingHistory }, source) : null;
+}
+
+function appendHistoryAggregatePairs_(ss, source, projectKey, pairs) {
+  const normalizedPairs = Array.from(new Set((Array.isArray(pairs) ? pairs : []).map(String).filter(Boolean)));
+  if (!normalizedPairs.length) return;
+  const headers = ['source', 'projectKey', 'pairKey'];
+  const sheet = ensureHistorySheet_(ss, SHEETS.aggregatePairs, headers);
+  const values = sheet.getDataRange().getValues();
+  const current = new Set();
+  const sourceIndex = values[0].map(String).indexOf('source');
+  const projectIndex = values[0].map(String).indexOf('projectKey');
+  const pairIndex = values[0].map(String).indexOf('pairKey');
+  values.slice(1).forEach(row => {
+    if (sourceIndex >= 0 && projectIndex >= 0 && pairIndex >= 0 && String(row[sourceIndex] || '') === source && String(row[projectIndex] || '') === projectKey && row[pairIndex]) current.add(String(row[pairIndex]));
+  });
+  const rows = normalizedPairs.filter(pair => !current.has(pair)).map(pair => [source, projectKey, pair]);
+  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, headers.length).setValues(rows);
+}
+
+function writeHistoryAggregateState_(ss, source, projectKey, snapshot) {
+  const headers = ['source', 'projectKey', 'updatedAt', 'participantsJson', 'facilitatorCountsJson', 'waitingHistoryJson'];
+  const sheet = ensureHistorySheet_(ss, SHEETS.aggregateState, headers);
+  const row = [source, projectKey, new Date().toISOString(), JSON.stringify(snapshot.participants || []), JSON.stringify(snapshot.facilitatorCounts || {}), JSON.stringify(snapshot.waitingHistory || [])];
+  const values = sheet.getDataRange().getValues();
+  const sourceIndex = values[0].map(String).indexOf('source');
+  const projectIndex = values[0].map(String).indexOf('projectKey');
+  let targetRow = 0;
+  for (let i = values.length - 1; i >= 1; i--) {
+    if (sourceIndex >= 0 && projectIndex >= 0 && String(values[i][sourceIndex] || '') === source && String(values[i][projectIndex] || '') === projectKey) { targetRow = i + 1; break; }
+  }
+  if (targetRow) sheet.getRange(targetRow, 1, 1, headers.length).setValues([row]);
+  else sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length).setValues([row]);
+}
+
+function writeHistoryAggregate_(ss, source, projectKey, snapshot) {
+  const normalized = normalizeHistorySnapshot_(snapshot, source);
+  appendHistoryAggregatePairs_(ss, source, projectKey, normalized.pairs);
+  writeHistoryAggregateState_(ss, source, projectKey, normalized);
+  return normalized;
+}
+
+function buildLegacyHistorySnapshot_(ss, source, projectKey) {
+  return normalizeHistorySnapshot_({
+    pairs: readPairHistory_(ss, source, projectKey),
+    participants: readLatestParticipants_(ss, source, projectKey),
+    facilitatorCounts: readLatestFacilitatorCounts_(ss, source, projectKey),
+    waitingHistory: readLatestWaitingHistory_(ss, source, projectKey),
+  }, source);
+}
+
+function getOrBuildHistorySnapshot_(ss, source, projectKey) {
+  const existing = readHistoryAggregate_(ss, source, projectKey);
+  if (existing) return existing;
+  const lock = LockService.getScriptLock();
+  let locked = false;
+  try {
+    locked = lock.tryLock(15000);
+    const secondRead = readHistoryAggregate_(ss, source, projectKey);
+    if (secondRead) return secondRead;
+    const built = buildLegacyHistorySnapshot_(ss, source, projectKey);
+    return writeHistoryAggregate_(ss, source, projectKey, built);
+  } finally {
+    if (locked) lock.releaseLock();
+  }
+}
+
+function mergeHistoryAggregate_(ss, source, projectKey, patch) {
+  const current = readHistoryAggregate_(ss, source, projectKey) || buildLegacyHistorySnapshot_(ss, source, projectKey);
+  const pairSet = new Set(current.pairs || []);
+  (Array.isArray(patch.activeHistory) ? patch.activeHistory : []).forEach(pair => { if (pair) pairSet.add(String(pair)); });
+  (Array.isArray(patch.archiveSnapshots) ? patch.archiveSnapshots : []).forEach(snapshot => {
+    (Array.isArray(snapshot && snapshot.history) ? snapshot.history : []).forEach(pair => { if (pair) pairSet.add(String(pair)); });
+  });
+  const next = {
+    pairs: Array.from(pairSet),
+    participants: Array.isArray(patch.participants) && patch.participants.length ? normalizeParticipantSnapshot_(source, patch.participants) : current.participants,
+    facilitatorCounts: patch.facilitatorCounts && typeof patch.facilitatorCounts === 'object' && !Array.isArray(patch.facilitatorCounts) ? patch.facilitatorCounts : current.facilitatorCounts,
+    waitingHistory: Array.isArray(patch.waitingHistory) ? patch.waitingHistory.filter(value => typeof value === 'string' && value).slice(-200) : current.waitingHistory,
+  };
+  const saved = writeHistoryAggregate_(ss, source, projectKey, next);
+  writeHistoryCache_(source, projectKey, saved);
+  return saved;
+}
+
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
@@ -51,12 +238,12 @@ function doGet(e) {
   }
 
   try {
+    const cached = readHistoryCache_(source, projectKey);
+    if (cached) return historyResponse_(source, projectKey, cached);
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
-    const pairs = readPairHistory_(ss, source, projectKey);
-    const participants = readLatestParticipants_(ss, source, projectKey);
-    const facilitatorCounts = readLatestFacilitatorCounts_(ss, source, projectKey);
-    const waitingHistory = readLatestWaitingHistory_(ss, source, projectKey);
-    return json_({ ok: true, source, projectKey, pairs: pairs, participants: participants, facilitatorCounts: facilitatorCounts, waitingHistory: waitingHistory, count: pairs.length });
+    const snapshot = getOrBuildHistorySnapshot_(ss, source, projectKey);
+    writeHistoryCache_(source, projectKey, snapshot);
+    return historyResponse_(source, projectKey, snapshot);
   } catch (error) {
     return json_({ ok: false, error: String(error) });
   }
@@ -84,6 +271,7 @@ function doPost(e) {
         return json_({ ok: false, error: 'registration_closed', registrationClosedAt: closedAt, removedCount: cleanup.removedCount });
       }
       const result = registerParticipant_(ss, source, projectKey, payload.participant || {});
+      mergeHistoryAggregate_(ss, source, projectKey, { participants: result.participants });
       return json_({ ok: true, action, projectKey, participant: result.participant, participants: result.participants, alreadyRegistered: Boolean(result.alreadyRegistered) });
     }
 
@@ -151,6 +339,7 @@ function doPost(e) {
       ['recordedAt','sessionId','event','storageKeys','status','source','projectKey'],
       [[recordedAt, sessionId, event, 'history,archive,presses,topics,pairs', 'ok', source, projectKey]]);
 
+    mergeHistoryAggregate_(ss, source, projectKey, { activeHistory, archiveSnapshots, participants, facilitatorCounts, waitingHistory });
     return json_({ ok: true, recordedAt: recordedAt, event: event, projectKey: projectKey });
   } catch (error) {
     return json_({ ok: false, error: String(error) });
@@ -255,6 +444,7 @@ function cleanupClosedRegistration_(ss, source, projectKey, closedAt) {
   append_(ss, SHEETS.participants,
     ['recordedAt','projectKey','source','sessionId','event','participantsJson','participantsText'],
     [[recordedAt, projectKey, source, 'registration-cleanup-' + Date.now(), 'registration_cleanup', JSON.stringify(participants), participantNames_(participants).join(' | ') ]]);
+  mergeHistoryAggregate_(ss, source, projectKey, { participants: participants });
   return { removedCount, keptCount: participants.length };
 }
 
