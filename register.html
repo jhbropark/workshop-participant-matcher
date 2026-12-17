@@ -40,8 +40,18 @@ button:disabled{opacity:.5;cursor:wait}
 <script>
 const IS_SEMINAWITH_DOMAIN=location.hostname==='seminawith.varis.kr';
 const SERVICE_NAME=IS_SEMINAWITH_DOMAIN?'Semina With':'Semina';
-const SERVICE_SOURCE=IS_SEMINAWITH_DOMAIN?'seminawith.varis.kr':'semina.varis.kr';
-const SERVICE_PROJECT=IS_SEMINAWITH_DOMAIN?'semina-group':'semina-1on1';
+const SERVICE_CONFIG_BY_HOST=Object.freeze({
+  'talk.varis.kr':{source:'talk.varis.kr',projectKey:'talk-1on1'},
+  '1on1.varis.kr':{source:'1on1.varis.kr',projectKey:'talk-1on1'},
+  'talkwith.varis.kr':{source:'talkwith.varis.kr',projectKey:'talk-group'},
+  'team.varis.kr':{source:'team.varis.kr',projectKey:'team-group'},
+  'dice.varis.kr':{source:'dice.varis.kr',projectKey:'dice-1on1'},
+  'semina.varis.kr':{source:'semina.varis.kr',projectKey:'semina-1on1'},
+  'seminawith.varis.kr':{source:'seminawith.varis.kr',projectKey:'semina-group'}
+});
+const SERVICE_CONFIG=SERVICE_CONFIG_BY_HOST[location.hostname];
+const SERVICE_SOURCE=SERVICE_CONFIG?.source||location.hostname;
+const SERVICE_PROJECT=SERVICE_CONFIG?.projectKey||'';
 const COMPLETE_KEY=(IS_SEMINAWITH_DOMAIN?'seminawith':'semina')+'-registration-complete-v1';
 const DUPLICATE_KEY=(IS_SEMINAWITH_DOMAIN?'seminawith':'semina')+'-registration-already-v1';
 const form=document.getElementById('registrationForm');
