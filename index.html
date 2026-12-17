@@ -703,7 +703,7 @@
       }
 
       async function loadRemoteHistory(){
-        if(!SYNC_ENDPOINT){ historyReady=true; onButton.disabled=false; return; }
+        if(!SYNC_ENDPOINT){ historyReady=true; onButton.disabled=false; editNames.disabled=false; return; }
         setSyncStatus('이력 확인 중');
         try {
           const query = new URLSearchParams({action:'history',source:location.hostname,projectKey:PROJECT_KEY,t:String(Date.now())});
@@ -717,10 +717,9 @@
           const remoteRosterSignature=remoteParticipants.map(item=>typeof item==='string'?item:String(item?.id||'')+'::'+String(item?.name||'')).sort().join('|');
           const currentRosterSignature=participants.map(item=>String(item.participantId||'')+'::'+String(item.name||'')).sort().join('|');
           const rosterChanged=remoteRosterSignature!==currentRosterSignature;
-          if(IS_SEMINA_DOMAIN || IS_SEMINAWITH_DOMAIN){
-            if(!IS_SEMINA_SAMPLE && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched') setNames(remoteParticipants,{sync:false});
-          }else if(remoteParticipants.length && !legacyRemoteSeminaSample && !localParticipantsWerePresent){
+          if(!IS_SEMINA_SAMPLE && remoteParticipants.length && !legacyRemoteSeminaSample && rosterChanged && mode!=='matched'){
             setNames(remoteParticipants,{sync:false});
+            localParticipantsWerePresent=true;
           }
           if(IS_ORDER_DOMAIN){
             data.pairs.filter(pair=>typeof pair==='string' && pair.startsWith('order::')).forEach(order=>{ if(!presentationOrders.includes(order)) presentationOrders.push(order); });
@@ -757,13 +756,14 @@
         updateHistoryUI();
         onButton.disabled=false;
         if(rematch) rematch.disabled=false;
+        editNames.disabled=false;
       }
 
       function recordMatchPress(){
+        if(!historyReady) return;
         matchPresses += 1;
         writeJson(STORAGE_KEYS.matchPresses,matchPresses);
         updateHistoryUI();
-        syncToSheets('match_pressed','match_pressed');
       }
 
       function resetMatchPresses(){
@@ -779,7 +779,6 @@
         const selected = available[Math.floor(Math.random()*available.length)];
         usedInterviewTopics.push(selected.id);
         writeJson(STORAGE_KEYS.interviewTopics,usedInterviewTopics);
-        syncToSheets('interview_topic_used',`topic_${selected.id}`);
         return selected;
       }
 
@@ -1206,6 +1205,7 @@
       }
 
       function matchParticipantsInPairs(){
+        if(!historyReady) return;
         if(participants.length<2) return;
         if(!IS_SEMINA_DOMAIN) showInterviewTopic(nextInterviewTopic());
         const shuffledAll=shuffle(participants);
@@ -1420,6 +1420,7 @@
       }      function keywordForGroup(index){ return seminawithMatchKeywords[index % seminawithMatchKeywords.length]; }
 
       function matchParticipants(){
+        if(!historyReady) return;
         if(IS_ORDER_DOMAIN){ drawPresentationOrder(); return; }
         if(!IS_GROUP_DISCUSSION){ matchParticipantsInPairs(); return; }
         if(participants.length<2) return;
@@ -1536,9 +1537,9 @@
       function closeEditor(){ drawer.classList.remove('open'); scrim.classList.remove('visible'); drawer.setAttribute('aria-hidden','true'); editNames.focus(); }
 
       offButton.addEventListener('click',releaseParticipants);
-      onButton.addEventListener('click',()=>{ recordMatchPress(); matchParticipants(); });
+      onButton.addEventListener('click',()=>{ if(!historyReady) return; recordMatchPress(); matchParticipants(); });
       resetMatchCount.addEventListener('click',resetMatchPresses);
-      rematch.addEventListener('click',matchParticipants);
+      rematch.addEventListener('click',()=>{ if(!historyReady) return; matchParticipants(); });
       editNames.addEventListener('click',openEditor);
       closeDrawer.addEventListener('click',closeEditor);
       scrim.addEventListener('click',closeEditor);
@@ -1548,8 +1549,9 @@
       document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && drawer.classList.contains('open')) closeEditor(); if(e.code==='Space' && !drawer.classList.contains('open') && e.target===document.body){ e.preventDefault(); (mode==='float' ? onButton : offButton).click(); } });
       window.addEventListener('resize',()=>{ clearTimeout(resizeTimer); resizeTimer=setTimeout(()=>{ participants.forEach(n=>constrainAndBounce(n)); },120); });
 
-      onButton.disabled=false;
-      if(rematch) rematch.disabled=!IS_ORDER_DOMAIN;
+      onButton.disabled=true;
+      if(rematch) rematch.disabled=true;
+      editNames.disabled=true;
       setSyncStatus('이력 확인 중');
       const storedParticipants=readJson(STORAGE_KEYS.participants,[]);
       const legacySeminaNames=new Set(['철수','영희','James','Emma','佐藤','田中','Wáng','Liú']);
