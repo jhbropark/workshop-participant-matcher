@@ -665,7 +665,7 @@
         if(!matchNotice) return;
         const capacity=participants.length*(participants.length-1)/2;
         let message='';
-        if(participants.length < 2) message='참여자가 2명 이상이어야 조 편성을 시작할 수 있습니다.';
+        if(participants.length < 2 && !IS_ORDER_DOMAIN) message='참여자가 2명 이상이어야 조 편성을 시작할 수 있습니다.';
         else if(IS_GROUP_DISCUSSION && participants.length===5) message='현재 5명이라 4명 1조로 편성하고 1명은 다음 조를 기다립니다.';
         matchNotice.textContent=message;
         matchNotice.hidden=!message;
