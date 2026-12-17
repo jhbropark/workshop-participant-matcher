@@ -1556,7 +1556,12 @@
       closeDrawer.addEventListener('click',closeEditor);
       scrim.addEventListener('click',closeEditor);
       applyNames.addEventListener('click',()=>{ const names=namesInput.value.split(/\n|,/); setNames(names); closeEditor(); });
-      clearHistory.addEventListener('click',()=>{ if(confirm('현재 매칭 기록을 별도 보관하고 새 세션을 시작할까요?')) archiveAndResetState(); });
+      clearHistory.addEventListener('click',()=>{
+        if(!confirm('현재 매칭 기록과 참가자 명단을 별도 보관하고 빈 화면에서 새 세션을 시작할까요?')) return;
+        archiveAndResetState({clearRoster:true,reason:'manual_reset',event:'session_reset'});
+        closeEditor();
+        setSyncStatus('새 세션 준비됨');
+      });
       resetSeminaRoster.addEventListener('click',resetSeminaRosterForNextEvent);
 
       document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && drawer.classList.contains('open')) closeEditor(); if(e.code==='Space' && !drawer.classList.contains('open') && e.target===document.body){ e.preventDefault(); (mode==='float' ? onButton : offButton).click(); } });
