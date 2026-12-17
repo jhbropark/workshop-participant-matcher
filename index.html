@@ -748,13 +748,13 @@
             setSyncStatus('이력 ' + matchHistory.size + '개 · 멤버 ' + participants.length + '명');
           }
         } catch(error) {
-          historyReady=true;
+          historyReady=false;
           setSyncStatus(error?.name==='AbortError'?'이력 확인 시간 초과':'온라인 이력 확인 실패');
         }
         updateHistoryUI();
-        onButton.disabled=false;
-        if(rematch) rematch.disabled=false;
-        editNames.disabled=false;
+        onButton.disabled=!historyReady;
+        if(rematch) rematch.disabled=!historyReady;
+        editNames.disabled=!historyReady;
       }
 
       function recordMatchPress(){
