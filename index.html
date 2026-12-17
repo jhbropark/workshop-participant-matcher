@@ -248,6 +248,7 @@
       <textarea id="namesInput" spellcheck="false" aria-label="참여자 이름 목록"></textarea>
       <button class="apply-button" id="applyNames">완료</button>
       <button class="text-button" id="clearHistory" style="margin-top:10px;align-self:flex-start;">새 세션 시작</button>
+      <button class="text-button" id="resetSeminaRoster" style="margin-top:10px;align-self:flex-start;" hidden>다음 행사 준비 · 참가자 초기화</button>
     </aside>
   </main>
   <script>
@@ -293,6 +294,7 @@
       const namesInput = document.getElementById('namesInput');
       const applyNames = document.getElementById('applyNames');
       const clearHistory = document.getElementById('clearHistory');
+      const resetSeminaRoster = document.getElementById('resetSeminaRoster');
       const emptyMessage = document.getElementById('emptyMessage');
       const app = document.getElementById('app');
       const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1235,9 +1237,13 @@
         });
         if(waitingNode){
           const {width,height}=bounds(); waitingNode.targetX=width/2-waitingNode.size.width/2; waitingNode.targetY=height-waitingNode.size.height-22; waitingNode.targetRotation=0; waitingNode.el.classList.add('waiting');
-          if(!IS_SEMINA_DOMAIN){
-            const note=document.createElement('div'); note.className='waiting-note'; note.textContent='다음 라운드 대기'; teamLayer.appendChild(note); requestAnimationFrame(()=>note.classList.add('visible'));
-          }
+          const note=document.createElement('div');
+          note.className='waiting-note';
+          note.textContent=IS_SEMINA_DOMAIN?'다음 매칭까지 대기':'다음 라운드 대기';
+          note.setAttribute('role','status');
+          note.setAttribute('aria-live','polite');
+          teamLayer.appendChild(note);
+          requestAnimationFrame(()=>note.classList.add('visible'));
         }
         saveHistory('match_created');
         updateModeUI();
@@ -1478,9 +1484,10 @@
         updateModeUI();
       }
 
-      function archiveAndResetState(){
+      function archiveAndResetState(options={}){
+        const {clearRoster=false,reason='manual_reset',event='session_reset'}=options;
         const previousSessionId=sessionId;
-        const snapshot={archiveId:`archive-${Date.now()}`,archivedAt:new Date().toISOString(),sessionId:previousSessionId,participants:participants.map(node=>({id:node.participantId,name:node.name})),history:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],matchPresses,topics:[...usedInterviewTopics],facilitatorCounts:{...facilitatorCounts},waitingHistory:[...waitingHistory],waitingParticipant:currentWaitingParticipant,reason:'manual_reset'};
+        const snapshot={archiveId:`archive-${Date.now()}`,archivedAt:new Date().toISOString(),sessionId:previousSessionId,participants:participants.map(node=>({id:node.participantId,name:node.name})),history:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],matchPresses,topics:[...usedInterviewTopics],facilitatorCounts:{...facilitatorCounts},waitingHistory:[...waitingHistory],waitingParticipant:currentWaitingParticipant,reason};
         historyArchive=[...historyArchive,snapshot].slice(-200);
         writeJson(STORAGE_KEYS.archiveHistory,historyArchive);
         matchHistory.clear();
@@ -1495,9 +1502,18 @@
         writeJson(STORAGE_KEYS.matchPresses,0);
         writeJson(STORAGE_KEYS.interviewTopics,[]);
         writeJson(STORAGE_KEYS.facilitatorCounts,facilitatorCounts);
-        releaseParticipants();
+        if(clearRoster) setNames([], {sync:false}); else releaseParticipants();
         updateHistoryUI();
-        syncToSheets('session_reset','manual_reset',[snapshot]);
+        syncToSheets(event,reason,[snapshot]);
+      }
+
+      function resetSeminaRosterForNextEvent(){
+        if(!IS_SEMINA_DOMAIN) return;
+        const count=participants.length;
+        if(!count){ setSyncStatus('참가자 명단이 비어 있습니다'); return; }
+        if(!confirm(`현재 ${count}명의 참가자와 이번 세션 상태를 보관하고, 다음 행사를 위해 참가자 명단을 비울까요?`)) return;
+        archiveAndResetState({clearRoster:true,reason:'next_event_roster_reset',event:'next_event_roster_reset'});
+        setSyncStatus('다음 행사 준비됨');
       }
 
       function releaseParticipants(){
@@ -1541,6 +1557,7 @@
       scrim.addEventListener('click',closeEditor);
       applyNames.addEventListener('click',()=>{ const names=namesInput.value.split(/\n|,/); setNames(names); closeEditor(); });
       clearHistory.addEventListener('click',()=>{ if(confirm('현재 매칭 기록을 별도 보관하고 새 세션을 시작할까요?')) archiveAndResetState(); });
+      resetSeminaRoster.addEventListener('click',resetSeminaRosterForNextEvent);
 
       document.addEventListener('keydown',(e)=>{ if(e.key==='Escape' && drawer.classList.contains('open')) closeEditor(); if(e.code==='Space' && !drawer.classList.contains('open') && e.target===document.body){ e.preventDefault(); (mode==='float' ? onButton : offButton).click(); } });
       window.addEventListener('resize',()=>{ clearTimeout(resizeTimer); resizeTimer=setTimeout(()=>{ participants.forEach(n=>constrainAndBounce(n)); },120); });
@@ -1548,6 +1565,7 @@
       onButton.disabled=true;
       if(rematch) rematch.disabled=true;
       editNames.disabled=true;
+      resetSeminaRoster.hidden=!IS_SEMINA_DOMAIN;
       setSyncStatus('이력 확인 중');
       const storedParticipants=readJson(STORAGE_KEYS.participants,[]);
       const legacySeminaNames=new Set(['철수','영희','James','Emma','佐藤','田中','Wáng','Liú']);
