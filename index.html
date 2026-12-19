@@ -1334,10 +1334,12 @@
         updateModeUI();
       }
 
-      function archiveAndResetState(options={}){
+      async function archiveAndResetState(options={}){
         const {clearRoster=false,reason='manual_reset',event='session_reset'}=options;
         const previousSessionId=sessionId;
-        const snapshot={archiveId:`archive-${Date.now()}`,archivedAt:new Date().toISOString(),sessionId:previousSessionId,participants:participants.map(node=>({id:node.participantId,name:node.name})),history:IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory],matchPresses,topics:[...usedInterviewTopics],facilitatorCounts:{...facilitatorCounts},waitingHistory:[...waitingHistory],waitingParticipant:currentWaitingParticipant,reason};
+        const previousParticipants=participants.map(node=>({id:node.participantId,name:node.name,...(node.cohort?{cohort:node.cohort}:{}),...(node.email?{email:node.email}:{})}));
+        const previousHistory=IS_ORDER_DOMAIN ? [...presentationOrders] : [...matchHistory];
+        const snapshot={archiveId:`archive-${Date.now()}`,archivedAt:new Date().toISOString(),sessionId:previousSessionId,participants:previousParticipants.map(({id,name})=>({id,name})),history:previousHistory,matchPresses,topics:[...usedInterviewTopics],facilitatorCounts:{...facilitatorCounts},waitingHistory:[...waitingHistory],waitingParticipant:currentWaitingParticipant,reason};
         historyArchive=[...historyArchive,snapshot].slice(-200);
         writeJson(STORAGE_KEYS.archiveHistory,historyArchive);
         matchHistory.clear();
@@ -1354,16 +1356,31 @@
         writeJson(STORAGE_KEYS.facilitatorCounts,facilitatorCounts);
         if(clearRoster) setNames([], {sync:false}); else releaseParticipants();
         updateHistoryUI();
-        syncToSheets(event,reason,[snapshot]);
+        const result=await syncToSheets(event,reason,[snapshot]);
+        const rosterCleared=!clearRoster || (result?.ok===true && Number(result.participantCount)===0);
+        if(!rosterCleared){
+          if(IS_ORDER_DOMAIN){
+            presentationOrders=[...previousHistory];
+            writeJson(STORAGE_KEYS.activeHistory,presentationOrders);
+          } else {
+            matchHistory=new Set(previousHistory);
+            writeJson(STORAGE_KEYS.activeHistory,[...matchHistory]);
+          }
+          setNames(previousParticipants,{sync:false});
+          updateHistoryUI();
+          setSyncStatus(result?.ok ? '서버 참가자 초기화 확인 실패' : '초기화 저장 실패');
+          return {ok:false,error:result?.ok?'roster_clear_not_confirmed':'sync_failed'};
+        }
+        return result;
       }
 
-      function resetSeminaRosterForNextEvent(){
+      async function resetSeminaRosterForNextEvent(){
         if(!IS_SEMINA_DOMAIN) return;
         const count=participants.length;
         if(!count){ setSyncStatus('참가자 명단이 비어 있습니다'); return; }
         if(!confirm(`현재 ${count}명의 참가자와 이번 세션 상태를 보관하고, 다음 행사를 위해 참가자 명단을 비울까요?`)) return;
-        archiveAndResetState({clearRoster:true,reason:'next_event_roster_reset',event:'next_event_roster_reset'});
-        setSyncStatus('다음 행사 준비됨');
+        const result=await archiveAndResetState({clearRoster:true,reason:'next_event_roster_reset',event:'next_event_roster_reset'});
+        if(result?.ok) setSyncStatus('다음 행사 준비됨');
       }
 
       function releaseParticipants(){
@@ -1405,9 +1422,10 @@
       closeDrawer.addEventListener('click',closeEditor);
       scrim.addEventListener('click',closeEditor);
       applyNames.addEventListener('click',()=>{ const names=namesInput.value.split(/\n|,/); setNames(names); closeEditor(); });
-      clearHistory.addEventListener('click',()=>{
+      clearHistory.addEventListener('click',async()=>{
         if(!confirm('현재 매칭 기록과 참가자 명단을 별도 보관하고 빈 화면에서 새 세션을 시작할까요?')) return;
-        archiveAndResetState({clearRoster:true,reason:'manual_reset',event:'session_reset'});
+        const result=await archiveAndResetState({clearRoster:true,reason:'manual_reset',event:'session_reset'});
+        if(!result?.ok) return;
         closeEditor();
         setSyncStatus('새 세션 준비됨');
       });
