@@ -47,6 +47,7 @@ module.exports = async function handler(req, res) {
       target.searchParams.set('source', source);
       target.searchParams.set('projectKey', projectKey);
       if (req.query.t) target.searchParams.set('t', String(req.query.t));
+      if (req.query.registrationId) target.searchParams.set('registrationId', String(req.query.registrationId));
     }
 
     const upstream = await fetch(target, {
