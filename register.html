@@ -54,40 +54,93 @@ const SERVICE_SOURCE=SERVICE_CONFIG?.source||location.hostname;
 const SERVICE_PROJECT=SERVICE_CONFIG?.projectKey||'';
 const COMPLETE_KEY=(IS_SEMINAWITH_DOMAIN?'seminawith':'semina')+'-registration-complete-v1';
 const DUPLICATE_KEY=(IS_SEMINAWITH_DOMAIN?'seminawith':'semina')+'-registration-already-v1';
+const STATE_KEY=(IS_SEMINAWITH_DOMAIN?'seminawith':'semina')+'-registration-state-v2';
 const form=document.getElementById('registrationForm');
 const button=document.getElementById('submitButton');
 const statusBox=document.getElementById('status');
 button.disabled=true;
 button.textContent='등록 상태 확인 중…';
 function showStatus(message){statusBox.textContent=message;}
-function showCompletion(name){
-  document.title='등록 완료';
+function normalizeParticipant(participant){
+  const item=participant&&typeof participant==='object'?participant:{};
+  return {id:String(item.id||''),name:String(item.name||'').trim(),cohort:String(item.cohort||'').trim(),email:String(item.email||'').trim().toLowerCase()};
+}
+function saveRegistrationState(state){
+  const next={...state,savedAt:new Date().toISOString()};
+  localStorage.setItem(STATE_KEY,JSON.stringify(next));
+  localStorage.removeItem(COMPLETE_KEY);
+  localStorage.removeItem(DUPLICATE_KEY);
+  return next;
+}
+function readRegistrationState(){
+  try{
+    const value=JSON.parse(localStorage.getItem(STATE_KEY)||'null');
+    return value&&typeof value==='object'?value:null;
+  }catch(error){return null;}
+}
+function openMatcher(){location.replace('/');}
+function renderCompletion(title,paragraphs,buttonLabel='매칭 화면으로 이동',actionHandler=openMatcher){
+  document.title=title;
   document.body.innerHTML='';
   const main=document.createElement('main');
   main.className='card completion-card';
   const message=document.createElement('div');
   message.className='completion-message';
-  [name+'님, 참석 등록이 완료되었습니다.','이제 '+SERVICE_NAME+' 참여자로 등록되었습니다.','매칭 화면으로 이동합니다.'].forEach(sentence=>{
+  paragraphs.forEach(sentence=>{
     const paragraph=document.createElement('p');
     paragraph.textContent=sentence;
     message.appendChild(paragraph);
   });
+  const action=document.createElement('button');
+  action.type='button';
+  action.textContent=buttonLabel;
+  action.addEventListener('click',actionHandler);
+  message.appendChild(action);
   main.appendChild(message);
   document.body.appendChild(main);
-  window.setTimeout(()=>location.replace('/'),1000);
 }
-function showAlreadyRegistered(){
-  document.title='이미 등록됨';
-  document.body.innerHTML='';
-  const main=document.createElement('main');
-  main.className='card completion-card';
-  const message=document.createElement('div');
-  message.className='completion-message';
-  const paragraph=document.createElement('p');
-  paragraph.textContent='이미 참석 등록된 이메일입니다.';
-  message.appendChild(paragraph);
-  main.appendChild(message);
-  document.body.appendChild(main);
+function showCompletion(participant){
+  const person=normalizeParticipant(participant);
+  saveRegistrationState({status:'saved',alreadyRegistered:false,participant:person,registrationId:person.id});
+  renderCompletion('등록 완료',[person.name+'님, 참석 등록이 완료되었습니다.','이제 '+SERVICE_NAME+' 참여자로 등록되었습니다.']);
+}
+function showAlreadyRegistered(participant){
+  const person=normalizeParticipant(participant);
+  saveRegistrationState({status:'saved',alreadyRegistered:true,participant:person,registrationId:person.id});
+  const first=person.name?person.name+'님은 이미 참석 등록되어 있습니다.':'이미 참석 등록된 이메일입니다.';
+  renderCompletion('이미 등록됨',[first,SERVICE_NAME+' 참여자로 등록된 상태입니다.']);
+}
+function showVerificationPending(registrationId,participant,alreadyRegistered=false){
+  const person=normalizeParticipant(participant);
+  saveRegistrationState({status:'pending',alreadyRegistered,participant:person,registrationId:String(registrationId||person.id||'')});
+  renderCompletion('등록 확인 중',['등록 요청은 접수되었습니다.','서버에서 참가자 명단 반영을 확인하고 있습니다.'],'등록 상태 다시 확인',()=>verifyRegistration(registrationId,person,alreadyRegistered));
+}
+async function verifyRegistration(registrationId,fallbackParticipant,alreadyRegistered=false){
+  const id=String(registrationId||'').trim();
+  if(!id){showVerificationPending('',fallbackParticipant,alreadyRegistered);return false;}
+  try{
+    const query=new URLSearchParams({action:'registration_lookup',source:SERVICE_SOURCE,projectKey:SERVICE_PROJECT,registrationId:id,t:String(Date.now())});
+    const response=await fetch('/api/sync?'+query.toString(),{cache:'no-store'});
+    const data=await response.json().catch(()=>null);
+    if(!response.ok||!data?.ok||!data.found||!data.participant?.name) throw new Error('registration_not_verified');
+    if(alreadyRegistered) showAlreadyRegistered(data.participant); else showCompletion(data.participant);
+    return true;
+  }catch(error){
+    showVerificationPending(id,fallbackParticipant,alreadyRegistered);
+    return false;
+  }
+}
+function resumeRegistrationState(state){
+  if(!state?.participant) return false;
+  if(state.status==='saved'){
+    if(state.alreadyRegistered) showAlreadyRegistered(state.participant); else showCompletion(state.participant);
+    return true;
+  }
+  if(state.status==='pending'){
+    verifyRegistration(state.registrationId,state.participant,Boolean(state.alreadyRegistered));
+    return true;
+  }
+  return false;
 }
 function showRegistrationClosed(){
   document.title='등록 종료';
@@ -104,12 +157,14 @@ function showRegistrationClosed(){
   main.appendChild(message);
   document.body.appendChild(main);
 }
+const storedRegistrationState=readRegistrationState();
 const completedName=localStorage.getItem(COMPLETE_KEY);
 const duplicateRegistration=localStorage.getItem(DUPLICATE_KEY);
-if(duplicateRegistration){
-  showAlreadyRegistered();
+if(resumeRegistrationState(storedRegistrationState)){}
+else if(duplicateRegistration){
+  showAlreadyRegistered({name:completedName||''});
 }else if(completedName){
-  showCompletion(completedName);
+  showCompletion({name:completedName});
 }else{
   async function checkRegistrationStatus(){
     try{
@@ -150,13 +205,11 @@ if(duplicateRegistration){
         return;
       }
       if(!response.ok||!data?.ok) throw new Error(data?.error||'register_failed');
-      if(data.alreadyRegistered){
-        localStorage.setItem(DUPLICATE_KEY,'1');
-        showAlreadyRegistered();
-      }else{
-        localStorage.setItem(COMPLETE_KEY,payload.participant.name);
-        showCompletion(payload.participant.name);
-      }
+      const participant=normalizeParticipant(data.participant||payload.participant);
+      const registrationId=String(data.registrationId||participant.id||'').trim();
+      const alreadyRegistered=Boolean(data.alreadyRegistered);
+      saveRegistrationState({status:'pending',alreadyRegistered,participant,registrationId});
+      await verifyRegistration(registrationId,participant,alreadyRegistered);
     }catch(error){
       showStatus('등록에 실패했습니다. 잠시 후 다시 시도해 주세요.');
       button.disabled=false;
