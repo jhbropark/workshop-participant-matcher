@@ -1,4 +1,4 @@
-const DEFAULT_SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwOfogqkFhggQEf0hetsjf5v4_-JlWOlV_yKGvqsUuv7ZMtR-6e88xWTf73zzHIPvax/exec';
+const DEFAULT_SYNC_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwmkRgw_-_Dog2fQgqkfycSxjc-pAXCVGe-LHzVXxTrbf9S1sElWILsgHA-5uVn04CP2g/exec';
 
 const PROJECTS = {
   'talk.varis.kr': 'talk-1on1',
