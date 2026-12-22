@@ -161,8 +161,11 @@ const storedRegistrationState=readRegistrationState();
 const completedName=localStorage.getItem(COMPLETE_KEY);
 const duplicateRegistration=localStorage.getItem(DUPLICATE_KEY);
 if(resumeRegistrationState(storedRegistrationState)){}
-else if(duplicateRegistration){
-  showAlreadyRegistered({name:completedName||''});
+else if(duplicateRegistration&&completedName){
+  showAlreadyRegistered({name:completedName});
+}else if(duplicateRegistration){
+  localStorage.removeItem(DUPLICATE_KEY);
+  location.reload();
 }else if(completedName){
   showCompletion({name:completedName});
 }else{
