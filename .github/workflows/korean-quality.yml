@@ -1,0 +1,68 @@
+name: Korean webzine quality
+
+on:
+  pull_request:
+    paths:
+      - "company-networking/**"
+      - "quality/**"
+      - ".github/workflows/korean-quality.yml"
+  push:
+    branches: [main]
+    paths:
+      - "company-networking/**"
+      - "quality/**"
+      - ".github/workflows/korean-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  deterministic-gate:
+    name: Deterministic Korean quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Extract prose and run project checks
+        run: python quality/check_html.py --output-text /tmp/company-networking.md
+
+  advisory-linters:
+    name: Advisory spelling and prose linters
+    needs: deterministic-gate
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Extract visible prose
+        run: python quality/check_html.py --output-text /tmp/company-networking.md
+      - name: py-hanspell repeat scan
+        continue-on-error: true
+        run: |
+          python -m pip install --disable-pip-version-check py-hanspell
+          python quality/check_html.py --hanspell --report py-hanspell-report.md --output-text /tmp/company-networking.md
+      - name: hanlint prose scan
+        continue-on-error: true
+        run: |
+          python -m pip install --disable-pip-version-check hanlint
+          hanlint /tmp/company-networking.md --format json > hanlint-report.json
+      - name: GeulLint local scan
+        continue-on-error: true
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/binibinibin123/geullint/v0.4.0-beta.1/install.sh | GEULLINT_VERSION=0.4.0-beta.1 sh
+          export PATH="$HOME/.local/bin:$PATH"
+          geullint check /tmp/company-networking.md --format json > geullint-report.json
+      - name: Upload advisory reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: korean-quality-reports
+          path: |
+            py-hanspell-report.md
+            hanlint-report.json
+            geullint-report.json
+          if-no-files-found: ignore
