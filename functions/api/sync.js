@@ -48,6 +48,7 @@ export async function onRequest(context) {
       target.searchParams.set('source', source);
       target.searchParams.set('projectKey', projectKey);
       if (url.searchParams.get('t')) target.searchParams.set('t', String(url.searchParams.get('t')));
+      if (url.searchParams.get('registrationId')) target.searchParams.set('registrationId', String(url.searchParams.get('registrationId')));
     }
 
     const upstream = await fetch(target, {
