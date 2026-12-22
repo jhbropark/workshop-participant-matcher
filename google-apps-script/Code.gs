@@ -230,6 +230,21 @@ function doGet(e) {
       registrationClosedAt: closedAt || null,
     });
   }
+  if (params.action === 'registration_lookup') {
+    if (!isAllowedProject_(source, projectKey) || params.token !== SYNC_TOKEN) {
+      return json_({ ok: false, error: 'unauthorized' });
+    }
+    const registrationId = String(params.registrationId || '').trim();
+    if (!registrationId) return json_({ ok: false, error: 'registration_id_required' });
+    try {
+      const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+      const participants = readLatestParticipants_(ss, source, projectKey);
+      const participant = participants.find(item => item && typeof item === 'object' && String(item.id || '').trim() === registrationId) || null;
+      return json_({ ok: true, found: Boolean(participant), participant });
+    } catch (error) {
+      return json_({ ok: false, error: String(error) });
+    }
+  }
   if (params.action !== 'history') {
     return json_({ ok: true, service: 'VARIS Workshop Matching Sync' });
   }
@@ -272,7 +287,8 @@ function doPost(e) {
       }
       const result = registerParticipant_(ss, source, projectKey, payload.participant || {});
       mergeHistoryAggregate_(ss, source, projectKey, { participants: result.participants });
-      return json_({ ok: true, action, projectKey, participant: result.participant, participants: result.participants, alreadyRegistered: Boolean(result.alreadyRegistered) });
+      const registrationId = String(result.participant && result.participant.id || '').trim();
+      return json_({ ok: true, action, projectKey, registrationId, participant: result.participant, participants: result.participants, alreadyRegistered: Boolean(result.alreadyRegistered) });
     }
 
     const sessionId = String(payload.sessionId || 'unknown');
